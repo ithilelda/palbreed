@@ -1,0 +1,215 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { ArrowRight, ChevronDown, Clock, GitBranch, PawPrint, Sparkles } from '@lucide/vue'
+import PalAvatar from './PalAvatar.vue'
+import { Button } from '@/components/ui/button'
+import { palsById } from '@/lib/data'
+import { palName } from '@/lib/pal-display'
+import type { Pathway } from '@/lib/pathways'
+import type { Pal, PalId } from '@/lib/types'
+
+const props = withDefaults(
+  defineProps<{
+    pathway: Pathway
+    defaultOpen?: boolean
+  }>(),
+  { defaultOpen: false },
+)
+
+const open = ref(props.defaultOpen)
+
+function pal(id: PalId): Pal {
+  const found = palsById.get(id)
+  if (!found) throw new Error(`Unknown pal id: ${id}`)
+  return found
+}
+
+function genderGlyph(gender: 'Male' | 'Female'): string {
+  return gender === 'Male' ? '♂' : '♀'
+}
+</script>
+
+<template>
+  <article
+    :class="[
+      'overflow-hidden rounded-2xl border bg-card shadow-sm transition-all duration-200',
+      open ? 'border-primary/30 shadow-md shadow-primary/5' : 'border-border/80 hover:border-primary/25',
+    ]"
+  >
+    <div class="flex items-start gap-3 p-4 sm:gap-4 sm:p-5">
+      <div
+        :class="[
+          'flex size-10 shrink-0 items-center justify-center rounded-2xl text-sm font-extrabold tracking-tight',
+          pathway.rank === 1
+            ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/20'
+            : 'bg-secondary text-secondary-foreground',
+        ]"
+      >
+        #{{ pathway.rank }}
+      </div>
+
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <h3 class="text-base font-extrabold tracking-tight text-foreground">
+            Route {{ pathway.rank }}
+          </h3>
+          <span
+            v-if="pathway.rank === 1"
+            class="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary"
+          >
+            <Sparkles class="size-3" />
+            Shortest
+          </span>
+          <span
+            v-if="pathway.cost === 0"
+            class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700"
+          >
+            Already owned
+          </span>
+        </div>
+
+        <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground">
+          <span class="inline-flex items-center gap-1.5 rounded-lg bg-muted/70 px-2 py-1">
+            <Clock class="size-3.5 text-primary/80" />
+            {{ pathway.cost }} {{ pathway.cost === 1 ? 'generation' : 'generations' }} deep
+          </span>
+          <span class="inline-flex items-center gap-1.5 rounded-lg bg-muted/70 px-2 py-1">
+            <GitBranch class="size-3.5 text-primary/80" />
+            {{ pathway.steps }} {{ pathway.steps === 1 ? 'breed' : 'breeds' }}
+          </span>
+          <span
+            v-if="pathway.ownedUsed.length > 0"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-muted/70 px-2 py-1"
+          >
+            <PawPrint class="size-3.5 text-primary/80" />
+            {{ pathway.ownedUsed.length }} owned
+            {{ pathway.ownedUsed.length === 1 ? 'Pal' : 'Pals' }}
+          </span>
+        </div>
+
+        <p v-if="pathway.cost === 0" class="mt-2.5 text-sm leading-relaxed text-muted-foreground">
+          You already have {{ palName(pal(pathway.plan.pal)) }} in your collection — no breeding
+          needed.
+        </p>
+        <p v-else class="mt-2.5 text-xs leading-relaxed text-muted-foreground">
+          Uses {{ pathway.uniqueSteps }} special {{ pathway.uniqueSteps === 1 ? 'recipe' : 'recipes' }}
+          and {{ pathway.formulaSteps }} rank-formula {{ pathway.formulaSteps === 1 ? 'match' : 'matches' }}.
+        </p>
+      </div>
+
+      <Button
+        v-if="pathway.recipe.length > 0"
+        variant="outline"
+        size="sm"
+        class="shrink-0 rounded-xl"
+        :aria-expanded="open"
+        @click="open = !open"
+      >
+        <span class="hidden sm:inline">{{ open ? 'Hide' : 'View' }} steps</span>
+        <span class="sm:hidden">{{ open ? 'Hide' : 'Steps' }}</span>
+        <ChevronDown
+          :class="['size-3.5 transition-transform duration-200', open ? 'rotate-180' : '']"
+        />
+      </Button>
+    </div>
+
+    <Transition
+      enter-active-class="transition duration-200 ease-out"
+      enter-from-class="-translate-y-1 opacity-0"
+      enter-to-class="translate-y-0 opacity-100"
+      leave-active-class="transition duration-150 ease-in"
+      leave-from-class="translate-y-0 opacity-100"
+      leave-to-class="-translate-y-1 opacity-0"
+    >
+      <div
+        v-if="open && pathway.recipe.length > 0"
+        class="border-t border-border/70 bg-muted/25 px-4 py-4 sm:px-5"
+      >
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
+            Start with
+          </span>
+          <span
+            v-for="id in pathway.ownedUsed"
+            :key="id"
+            class="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background py-0.5 pr-2.5 pl-1 text-xs font-semibold text-foreground shadow-xs"
+          >
+            <PalAvatar :pal="pal(id)" size="xs" />
+            {{ palName(pal(id)) }}
+          </span>
+        </div>
+
+        <div class="mt-3 flex items-center justify-between gap-3">
+          <p class="text-xs text-muted-foreground">
+            Follow these {{ pathway.recipe.length }} steps from top to bottom.
+          </p>
+          <span
+            v-if="pathway.recipe.length > 6"
+            class="shrink-0 text-[11px] font-medium text-muted-foreground"
+          >
+            Scroll to see all
+          </span>
+        </div>
+
+        <ol class="mt-2.5 max-h-[22rem] space-y-1.5 overflow-y-auto overscroll-contain pr-1 sm:max-h-[28rem]">
+          <li
+            v-for="(step, index) in pathway.recipe"
+            :key="`${index}-${step.child}`"
+            class="flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl border border-border/60 bg-background/85 px-2.5 py-2 text-xs shadow-xs sm:px-3"
+          >
+            <span
+              class="flex size-5 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] font-bold text-muted-foreground"
+            >
+              {{ index + 1 }}
+            </span>
+
+            <span class="inline-flex min-w-0 items-center gap-1.5">
+              <PalAvatar :pal="pal(step.parents[0].pal)" size="xs" />
+              <span class="truncate font-semibold text-foreground">
+                {{ palName(pal(step.parents[0].pal)) }}
+              </span>
+              <span
+                class="text-[11px] font-bold text-muted-foreground"
+                :title="step.parents[0].gender"
+              >
+                {{ genderGlyph(step.parents[0].gender) }}
+              </span>
+            </span>
+
+            <span class="text-sm font-black text-muted-foreground/70">+</span>
+
+            <span class="inline-flex min-w-0 items-center gap-1.5">
+              <PalAvatar :pal="pal(step.parents[1].pal)" size="xs" />
+              <span class="truncate font-semibold text-foreground">
+                {{ palName(pal(step.parents[1].pal)) }}
+              </span>
+              <span
+                class="text-[11px] font-bold text-muted-foreground"
+                :title="step.parents[1].gender"
+              >
+                {{ genderGlyph(step.parents[1].gender) }}
+              </span>
+            </span>
+
+            <ArrowRight class="size-3.5 shrink-0 text-primary/70" />
+
+            <span class="inline-flex min-w-0 items-center gap-1.5 rounded-lg bg-primary/8 px-1.5 py-0.5">
+              <PalAvatar :pal="pal(step.child)" size="xs" />
+              <span class="truncate font-bold text-foreground">{{ palName(pal(step.child)) }}</span>
+              <span class="text-[11px] font-bold text-muted-foreground" :title="step.childGender">
+                {{ genderGlyph(step.childGender) }}
+              </span>
+            </span>
+
+            <span
+              v-if="step.kind === 'unique'"
+              class="ml-auto rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700"
+            >
+              Special recipe
+            </span>
+          </li>
+        </ol>
+      </div>
+    </Transition>
+  </article>
+</template>

@@ -39,6 +39,8 @@ export interface SearchOptions {
   includeInnatePassives?: boolean
   /** Require the target result to have this gender. */
   targetGender?: Gender
+  /** Internal: unordered parent-state pairs that may not be used to breed. */
+  bannedEdges?: ReadonlySet<string>
 }
 
 export interface OwnedPal {
@@ -159,6 +161,18 @@ class MinHeap {
 
 const palIds = pals.map((p) => p.id)
 const palIndexById = new Map<PalId, number>(palIds.map((id, i) => [id, i]))
+
+/** Numeric Dijkstra state key for a (pal, gender) pair. */
+export function stateKeyOf(palId: PalId, gender: Gender): number {
+  const palIdx = palIndexById.get(palId)
+  if (palIdx === undefined) throw new Error(`Unknown pal id: ${palId}`)
+  return palIdx * 2 + genderIndex(gender)
+}
+
+/** Stable key for an unordered pair of parent states. */
+export function breedEdgeKey(stateA: number, stateB: number): string {
+  return stateA < stateB ? `${stateA}:${stateB}` : `${stateB}:${stateA}`
+}
 
 const learnLevelByPal: Map<SkillId, number>[] = pals.map(
   (p) => new Map(p.learnset.map((entry) => [entry.skill, entry.level])),
@@ -423,6 +437,7 @@ export function searchObtain(
     const base = key * palCount
 
     for (const otherKey of others) {
+      if (options.bannedEdges?.has(breedEdgeKey(key, otherKey))) continue
       const otherPalIdx = (otherKey - opp) / 2
       const pairIndex = base + otherPalIdx
       const outcome = breedTable[pairIndex]
