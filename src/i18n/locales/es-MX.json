@@ -10,7 +10,8 @@
     "comingLater": "Próximamente",
     "footer": "PalBreed · vista previa del planificador de cría",
     "footerNote": "Los iconos de los Pals son marcadores · Datos extraídos de Palworld 1.0",
-    "language": "Idioma"
+    "language": "Idioma",
+    "navQ3Label": "· Habilidades"
   },
   "common": {
     "clearAll": "Borrar todo",
@@ -44,7 +45,7 @@
     "wildAccent": "Pals que te faltan",
     "ownedTitle": "Incuba tu próximo {accent}.",
     "ownedAccent": "Pal favorito",
-    "wildIntro": "Elige el Pal que quieres, marca dónde puedes capturar Pals salvajes y tu límite de nivel, y agrega lo que ya tengas. Combinaremos capturas salvajes con cría y ordenaremos primero las rutas más rápidas.",
+    "wildIntro": "Elige el Pal que quieres, marca dónde puedes capturar Pals salvajes (jefes de campo incluidos) y tu nivel máximo, y agrega lo que ya tienes. Combinamos capturas salvajes y cría y ordenamos primero las rutas más tempranas.",
     "wildEyebrow": "Tu terreno de caza",
     "ownedEyebrow": "Tus ingredientes",
     "buildPlan": "Crear un plan de cría",
@@ -123,7 +124,10 @@
     "ownedPanelIntroWild": "¿Ya tienes algunos? Agrégalos: no cuestan nada y las capturas salvajes cubrirán el resto.",
     "hintOwned": "Usa solo los Pals de arriba: sin capturas salvajes ni otros Pals.",
     "emptyStepOwnedWildTitle": "3. Agrega tus Pals",
-    "emptyStepOwnedWildBody": "Opcional: todo lo que ya tienes empieza gratis."
+    "emptyStepOwnedWildBody": "Opcional: todo lo que ya tienes empieza gratis.",
+    "requireAll": "Usar todos los Pals que elegí",
+    "requireAllHint": "Cada Pal elegido debe aparecer al menos una vez en la ruta, incluido el objetivo si lo tienes.",
+    "requireAllMax": "El modo obligatorio admite hasta {max} Pals. Quita alguno para activarlo."
   },
   "pathway": {
     "route": "Ruta {rank}",
@@ -148,7 +152,17 @@
     "specialRecipe": "Receta especial",
     "genderOnly": "Solo ♂ + ♀",
     "genderTitle": "Solo funciona si el primer progenitor es {first} y el segundo es {second}",
-    "iconPlaceholder": "Icono provisional de {name}"
+    "iconPlaceholder": "Icono provisional de {name}",
+    "goalPassive": "Objetivo pasivo: {name}",
+    "goalActive": "Objetivo de ataque: {name}",
+    "sourceLearnsetLevel": "Se aprende al Nv. {level}",
+    "sources": {
+      "owned": "Ya la conoce",
+      "level1": "Se aprende al Nv. 1",
+      "eggMove": "Ataque huevo",
+      "learnset": "Ataque por nivel",
+      "inherited": "Heredada de un progenitor"
+    }
   },
   "regions": {
     "selected": "{count} región seleccionada | {count} regiones seleccionadas",
@@ -183,5 +197,68 @@
   "gender": {
     "Male": "macho",
     "Female": "hembra"
+  },
+  "skillPicker": {
+    "noMatch": "Ninguna habilidad coincide con «{query}»."
+  },
+  "skills": {
+    "badge": "Cría de habilidades · Q3",
+    "title": "Transmite una habilidad concreta a tu Pal.",
+    "intro": "Elige un objetivo, una pasiva fija o una habilidad activa, y las regiones y el nivel máximo que puedes alcanzar. Buscamos portadores salvajes —jefes de campo incluidos— y criamos hasta el objetivo.",
+    "modeAria": "Punto de partida",
+    "modeKnown": "Desde mis Pals",
+    "modeKnownDesc": "Elige cada Pal inicial; todos deben aparecer en la ruta.",
+    "modeFind": "Buscar un Pal inicial",
+    "modeFindDesc": "Elige objetivo, habilidad, regiones y nivel máximo. Buscamos portadores salvajes.",
+    "findEyebrow": "Buscar un Pal inicial",
+    "knownEyebrow": "Planificar desde tus Pals",
+    "buildPlan": "Crear un plan de habilidad",
+    "findOn": "Búsqueda salvaje",
+    "knownOn": "Todos obligatorios",
+    "stepTarget": "Pal objetivo",
+    "stepGoal": "Objetivo de habilidad",
+    "goalRandom": "Cualquier pasiva aleatoria",
+    "goalRandomDesc": "Sin pasiva concreta: solo usa cada Pal elegido en el camino.",
+    "goalPassive": "Pasiva fija",
+    "goalPassiveDesc": "Una pasiva propia de la especie, como Leyenda. El planificador busca Pals salvajes que la tengan.",
+    "goalActive": "Habilidad activa",
+    "goalActiveDesc": "Un ataque heredable que el Pal aprende al subir de nivel. El planificador busca Pals salvajes que lo conozcan o puedan transmitirlo.",
+    "passivePlaceholder": "Elegir una habilidad pasiva",
+    "passiveSearch": "Buscar pasivas...",
+    "activePlaceholder": "Elegir una habilidad activa",
+    "activeSearch": "Buscar habilidades activas...",
+    "stepStartKnown": "Tus Pals iniciales",
+    "required": "todos obligatorios",
+    "knownHint": "Cada Pal que agregues aquí debe aparecer en la ruta. Si eliges una habilidad fija, etiqueta el Pal que la posee.",
+    "tagTitle": "Etiqueta tu portador de habilidad",
+    "tagHintPassive": "Elige un Pal que tenga {name} de forma innata. Solo los Pals etiquetados cuentan como fuente.",
+    "tagHintActive": "Elige un Pal que aprenda {name} al subir de nivel. Solo los Pals etiquetados cuentan como fuente.",
+    "tagPal": "Etiquetar a {pal} como fuente de habilidad",
+    "cantCarry": "Este Pal no puede aportar la habilidad elegida.",
+    "tagSummary": "{tagged} de {total} Pals etiquetados como fuente de {name}",
+    "tagNeedOne": "Etiqueta al menos un Pal como fuente de {name}.",
+    "stepWildOptional": "Acceso salvaje",
+    "stepStartFind": "Regiones accesibles",
+    "findRegionsIntro": "Elige las regiones a las que puedes llegar y el nivel máximo de captura. Buscamos la habilidad en Pals salvajes, incluidos jefes de campo, y criamos hasta el objetivo.",
+    "knownWildHint": "Usa tus Pals y capturas salvajes hasta el Nv. {cap} en las regiones marcadas.",
+    "wildRegionsHint": "Elige al menos una región accesible para buscar un Pal inicial.",
+    "findHint": "Busca capturas salvajes hasta el Nv. {cap} en las regiones marcadas.",
+    "knownHintNeedOwned": "Agrega al menos un Pal inicial.",
+    "buttonKnown": "Buscar rutas de habilidad",
+    "buttonFind": "Buscar Pals iniciales",
+    "loadingKnown": "Buscando rutas de cría con tus Pals y el objetivo...",
+    "loadingFind": "Buscando portadores salvajes y rutas de cría...",
+    "resultsOwnedEyebrow": "Rutas con tus Pals",
+    "resultsWildEyebrow": "Rutas con capturas salvajes",
+    "resultsTitle": "Formas de llevar la habilidad a {name}",
+    "noRouteKnown": "Ninguna ruta encaja con esos Pals, habilidad y acceso salvaje. Prueba con más Pals o regiones.",
+    "noRouteFind": "No se encontró portador salvaje ni ruta de cría con esas regiones y nivel máximo.",
+    "emptyTitle": "Transmite una habilidad a un Pal.",
+    "emptyBody": "Elige en el formulario un objetivo, una habilidad, regiones y nivel máximo. El planificador busca portadores salvajes y cría hasta el objetivo.",
+    "exampleFindLabel": "Probar {target} con {skill}",
+    "exampleKnownLabel": "Probar {target} desde {a} + {b}",
+    "exampleNote": "Ejemplo: cámbialo todo después de cargar.",
+    "needGoalSkill": "Elige primero una pasiva o una habilidad activa.",
+    "needTarget": "Elige primero un Pal objetivo."
   }
 }

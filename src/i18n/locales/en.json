@@ -10,7 +10,8 @@
     "comingLater": "Coming later",
     "footer": "PalBreed · breeding planner preview",
     "footerNote": "Pal icons are placeholders · Data extracted from Palworld 1.0",
-    "language": "Language"
+    "language": "Language",
+    "navQ3Label": "· Skills"
   },
   "common": {
     "clearAll": "Clear all",
@@ -44,7 +45,7 @@
     "wildAccent": "missing Pals",
     "ownedTitle": "Hatch your next {accent}.",
     "ownedAccent": "favorite Pal",
-    "wildIntro": "Pick the Pal you want, mark where you can catch wild Pals and your level cap, and add anything you already own. We'll blend wild catches with breeding and rank the earliest routes first.",
+    "wildIntro": "Pick the Pal you want, mark where you can catch wild Pals (field bosses included) and your level cap, and add anything you already own. We'll blend wild catches with breeding and rank the earliest routes first.",
     "wildEyebrow": "Your hunting grounds",
     "ownedEyebrow": "Your ingredients",
     "buildPlan": "Build a breeding plan",
@@ -123,7 +124,10 @@
     "ownedPanelIntroWild": "Already have some? Add them — they cost nothing to use, and wild catches will cover the rest.",
     "hintOwned": "Uses only the Pals above — no wild catches or other Pals.",
     "emptyStepOwnedWildTitle": "3. Add your Pals",
-    "emptyStepOwnedWildBody": "Optional — anything you already own starts free."
+    "emptyStepOwnedWildBody": "Optional — anything you already own starts free.",
+    "requireAll": "Must use every Pal I picked",
+    "requireAllHint": "Every picked Pal must appear in the route at least once, including the target if you own it.",
+    "requireAllMax": "Must-use mode supports up to {max} Pals. Remove some to turn it on."
   },
   "pathway": {
     "route": "Route {rank}",
@@ -148,7 +152,17 @@
     "specialRecipe": "Special recipe",
     "genderOnly": "♂ + ♀ only",
     "genderTitle": "Only works when the first parent is {first} and the second is {second}",
-    "iconPlaceholder": "{name} icon placeholder"
+    "iconPlaceholder": "{name} icon placeholder",
+    "goalPassive": "Passive goal: {name}",
+    "goalActive": "Move goal: {name}",
+    "sourceLearnsetLevel": "Learns at Lv {level}",
+    "sources": {
+      "owned": "Already known",
+      "level1": "Learns at Lv 1",
+      "eggMove": "Egg move",
+      "learnset": "Level-up move",
+      "inherited": "Inherited from parent"
+    }
   },
   "regions": {
     "selected": "{count} region selected | {count} regions selected",
@@ -183,5 +197,68 @@
   "gender": {
     "Male": "male",
     "Female": "female"
+  },
+  "skillPicker": {
+    "noMatch": "No skills match “{query}”."
+  },
+  "skills": {
+    "badge": "Skill breeding · Q3",
+    "title": "Breed a specific skill onto your Pal.",
+    "intro": "Pick a target, a fixed passive or active skill, and the regions and level cap you can reach. We'll find wild carriers — field bosses included — and breed them toward the target.",
+    "modeAria": "Starting point",
+    "modeKnown": "From my Pals",
+    "modeKnownDesc": "Pick every starting Pal; all of them must appear in the route.",
+    "modeFind": "Find a starting Pal",
+    "modeFindDesc": "Choose a target, skill, regions and level cap. We search for wild carriers.",
+    "findEyebrow": "Find a starting Pal",
+    "knownEyebrow": "Plan from your Pals",
+    "buildPlan": "Build a skill plan",
+    "findOn": "Wild search",
+    "knownOn": "All Pals required",
+    "stepTarget": "Target Pal",
+    "stepGoal": "Skill goal",
+    "goalRandom": "Any random passive",
+    "goalRandomDesc": "No specific passive — just use every chosen Pal along the way.",
+    "goalPassive": "Fixed passive",
+    "goalPassiveDesc": "A species-specific passive such as Legend. The planner looks for wild Pals that carry it.",
+    "goalActive": "Active skill",
+    "goalActiveDesc": "An inheritable move the Pal learns at level up. The planner looks for wild Pals that know it or can pass it on.",
+    "passivePlaceholder": "Choose a passive skill",
+    "passiveSearch": "Search passives...",
+    "activePlaceholder": "Choose an active skill",
+    "activeSearch": "Search active skills...",
+    "stepStartKnown": "Your starting Pals",
+    "required": "all required",
+    "knownHint": "Every Pal you add here must appear in the route. If you chose a fixed skill, tag the owned Pal that carries it.",
+    "tagTitle": "Tag your skill carrier",
+    "tagHintPassive": "Pick a Pal that innately has {name}. Only tagged Pals count as the source.",
+    "tagHintActive": "Pick a Pal that learns {name} by leveling up. Only tagged Pals count as the source.",
+    "tagPal": "Tag {pal} as a skill source",
+    "cantCarry": "This Pal cannot provide the selected skill.",
+    "tagSummary": "{tagged} of {total} Pals tagged as the {name} source",
+    "tagNeedOne": "Tag at least one owned Pal as the {name} source.",
+    "stepWildOptional": "Wild access",
+    "stepStartFind": "Accessible regions",
+    "findRegionsIntro": "Pick the regions you can reach and the level cap you can catch up to. We search wild Pals, including field bosses, for the skill and breed toward the target.",
+    "knownWildHint": "Uses your Pals plus wild catches up to Lv {cap} in the ticked regions.",
+    "wildRegionsHint": "Pick at least one region you can reach to search for a starting Pal.",
+    "findHint": "Searches wild catches up to Lv {cap} in the ticked regions.",
+    "knownHintNeedOwned": "Add at least one starting Pal.",
+    "buttonKnown": "Find skill routes",
+    "buttonFind": "Find starting Pals",
+    "loadingKnown": "Breeding routes from your Pals with the skill goal...",
+    "loadingFind": "Searching wild carriers and breeding routes...",
+    "resultsOwnedEyebrow": "Skill routes from your Pals",
+    "resultsWildEyebrow": "Skill routes with wild catches",
+    "resultsTitle": "Ways to get the skill onto {name}",
+    "noRouteKnown": "No route fits those Pals, skill and wild access. Try more owned Pals or regions.",
+    "noRouteFind": "No wild carrier and breeding route found under those regions and level cap.",
+    "emptyTitle": "Breed a skill onto a Pal.",
+    "emptyBody": "Use the form to pick a target, a skill goal, regions and a level cap. The planner finds wild carriers and breeds toward the target.",
+    "exampleFindLabel": "Try {target} with {skill}",
+    "exampleKnownLabel": "Try {target} from {a} + {b}",
+    "exampleNote": "Example setup — edit anything after it loads.",
+    "needGoalSkill": "Pick a passive or active skill first.",
+    "needTarget": "Pick a target Pal first."
   }
 }

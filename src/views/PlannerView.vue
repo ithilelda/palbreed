@@ -56,6 +56,8 @@ const result = ref<PathwaySearchResult | null>(null)
 const searching = ref(false)
 const error = ref<string | null>(null)
 const visibleCount = ref(4)
+const requireAllOwned = ref(false)
+const maxRequiredOwned = 5
 const sortMode = ref<PathwaySort>('earliest')
 const resultsAnchor = ref<HTMLElement | null>(null)
 
@@ -65,6 +67,7 @@ const targetPal = computed(() => (targetId.value ? palById(targetId.value) : nul
 const targetOwned = computed(
   () => targetId.value !== null && ownedIds.value.includes(targetId.value),
 )
+const canRequireAll = computed(() => ownedIds.value.length <= maxRequiredOwned)
 const selectedRegionObjs = computed(() => {
   const picked = new Set(selectedRegions.value)
   return regionOptions.value.filter((region) => picked.has(region.id))
@@ -189,7 +192,7 @@ function setSortMode(next: PathwaySort): void {
 }
 
 watch(
-  [targetId, ownedIds, selectedRegions, levelCap],
+  [targetId, ownedIds, selectedRegions, levelCap, requireAllOwned],
   () => {
     runId++
     result.value = null
@@ -197,6 +200,13 @@ watch(
     searching.value = false
   },
   { deep: true },
+)
+
+watch(
+  () => ownedIds.value.length,
+  (count) => {
+    if (count > maxRequiredOwned) requireAllOwned.value = false
+  },
 )
 
 async function handleFind(): Promise<void> {
@@ -207,6 +217,7 @@ async function handleFind(): Promise<void> {
   const wild = isWild.value
   const pickedRegions = [...selectedRegions.value]
   const cap = levelCap.value
+  const requiredOwned = wild && requireAllOwned.value ? owned : undefined
 
   const currentRun = ++runId
   searching.value = true
@@ -220,7 +231,8 @@ async function handleFind(): Promise<void> {
     const baseOptions = {
       limit: 8,
       maxAttempts: 100,
-      ...(wild ? { allowWild: true, regions: pickedRegions, levelCap: cap } : {}),
+      ...(requiredOwned ? { requiredOwned } : {}),
+      ...(wild ? { allowWild: true, regions: pickedRegions, levelCap: cap, includeBosses: true } : {}),
     }
     let found: PathwaySearchResult
     if (wild) {
@@ -247,6 +259,7 @@ async function handleFind(): Promise<void> {
 
 async function runExample(): Promise<void> {
   sortMode.value = 'earliest'
+  requireAllOwned.value = false
   if (isWild.value) {
     targetId.value = 'WindChimes'
     ownedIds.value = ['SheepBall', 'PinkCat']
@@ -519,6 +532,32 @@ async function runExample(): Promise<void> {
                 :search-placeholder="t('planner.searchOwned')"
                 @update:model-value="addOwned"
               />
+
+              <label
+                v-if="isWild"
+                :class="[
+                  'mt-3 flex items-start gap-2.5 rounded-2xl border px-3 py-2.5',
+                  requireAllOwned
+                    ? 'border-primary/30 bg-primary/6'
+                    : 'border-border/70 bg-muted/25',
+                  canRequireAll ? 'cursor-pointer' : 'cursor-not-allowed opacity-70',
+                ]"
+              >
+                <input
+                  v-model="requireAllOwned"
+                  type="checkbox"
+                  :disabled="!canRequireAll"
+                  class="mt-0.5 size-4 shrink-0 accent-[var(--primary)]"
+                />
+                <span class="min-w-0">
+                  <span class="block text-xs font-bold text-foreground">
+                    {{ t('planner.requireAll') }}
+                  </span>
+                  <span class="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">
+                    {{ canRequireAll ? t('planner.requireAllHint') : t('planner.requireAllMax', { max: maxRequiredOwned }) }}
+                  </span>
+                </span>
+              </label>
             </div>
 
             <div

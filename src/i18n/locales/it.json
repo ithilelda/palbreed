@@ -10,7 +10,8 @@
     "comingLater": "Prossimamente",
     "footer": "PalBreed · anteprima del pianificatore di allevamento",
     "footerNote": "Le icone dei Pal sono segnaposto · Dati estratti da Palworld 1.0",
-    "language": "Lingua"
+    "language": "Lingua",
+    "navQ3Label": "· Abilità"
   },
   "common": {
     "clearAll": "Cancella tutto",
@@ -44,7 +45,7 @@
     "wildAccent": "Pal mancanti",
     "ownedTitle": "Fai schiudere il tuo prossimo {accent}.",
     "ownedAccent": "Pal preferito",
-    "wildIntro": "Scegli il Pal che vuoi, indica dove puoi catturare Pal selvatici e il tuo limite di livello, e aggiungi quello che possiedi già. Uniamo catture selvatiche e allevamento e mettiamo in cima i percorsi più rapidi.",
+    "wildIntro": "Scegli il Pal che vuoi, segna dove puoi catturare Pal selvatici (boss di campo inclusi) e il livello massimo, e aggiungi ciò che possiedi già. Uniamo catture selvatiche e allevamento e mettiamo primi i percorsi più rapidi.",
     "wildEyebrow": "La tua zona di caccia",
     "ownedEyebrow": "I tuoi ingredienti",
     "buildPlan": "Crea un piano di allevamento",
@@ -123,7 +124,10 @@
     "ownedPanelIntroWild": "Ne hai già? Aggiungili — non costano nulla e le catture selvatiche copriranno il resto.",
     "hintOwned": "Usa solo i Pal qui sopra — nessuna cattura selvatica né altri Pal.",
     "emptyStepOwnedWildTitle": "3. Aggiungi i tuoi Pal",
-    "emptyStepOwnedWildBody": "Facoltativo — quello che possiedi già parte gratis."
+    "emptyStepOwnedWildBody": "Facoltativo — quello che possiedi già parte gratis.",
+    "requireAll": "Usa tutti i Pal che ho scelto",
+    "requireAllHint": "Ogni Pal scelto deve comparire almeno una volta nel percorso, incluso il bersaglio se lo possiedi.",
+    "requireAllMax": "La modalità obbligatoria supporta fino a {max} Pal. Rimuovine alcuni per attivarla."
   },
   "pathway": {
     "route": "Percorso {rank}",
@@ -148,7 +152,17 @@
     "specialRecipe": "Ricetta speciale",
     "genderOnly": "Solo ♂ + ♀",
     "genderTitle": "Funziona solo se il primo genitore è {first} e il secondo è {second}",
-    "iconPlaceholder": "Icona segnaposto di {name}"
+    "iconPlaceholder": "Icona segnaposto di {name}",
+    "goalPassive": "Obiettivo passivo: {name}",
+    "goalActive": "Obiettivo mossa: {name}",
+    "sourceLearnsetLevel": "Si impara al Lv {level}",
+    "sources": {
+      "owned": "Già conosciuta",
+      "level1": "Si impara al Lv 1",
+      "eggMove": "Mossa uovo",
+      "learnset": "Mossa di livello",
+      "inherited": "Ereditata da un genitore"
+    }
   },
   "regions": {
     "selected": "{count} regione selezionata | {count} regioni selezionate",
@@ -183,5 +197,68 @@
   "gender": {
     "Male": "maschio",
     "Female": "femmina"
+  },
+  "skillPicker": {
+    "noMatch": "Nessuna abilità corrisponde a “{query}”."
+  },
+  "skills": {
+    "badge": "Allevamento abilità · Q3",
+    "title": "Trasmetti un’abilità specifica al tuo Pal.",
+    "intro": "Scegli un bersaglio, un passivo fisso o un’abilità attiva, e le regioni e il livello massimo che puoi raggiungere. Cerchiamo portatori selvatici — boss di campo inclusi — e alleviamo fino al bersaglio.",
+    "modeAria": "Punto di partenza",
+    "modeKnown": "Dai miei Pal",
+    "modeKnownDesc": "Scegli ogni Pal iniziale; tutti devono comparire nel percorso.",
+    "modeFind": "Trova un Pal iniziale",
+    "modeFindDesc": "Scegli bersaglio, abilità, regioni e livello massimo. Cerchiamo portatori selvatici.",
+    "findEyebrow": "Trova un Pal iniziale",
+    "knownEyebrow": "Pianifica dai tuoi Pal",
+    "buildPlan": "Crea un piano abilità",
+    "findOn": "Ricerca selvatica",
+    "knownOn": "Tutti obbligatori",
+    "stepTarget": "Pal bersaglio",
+    "stepGoal": "Obiettivo abilità",
+    "goalRandom": "Qualsiasi passivo casuale",
+    "goalRandomDesc": "Nessun passivo specifico: usa semplicemente ogni Pal scelto lungo il percorso.",
+    "goalPassive": "Passivo fisso",
+    "goalPassiveDesc": "Un passivo tipico della specie, come Leggenda. Il pianificatore cerca Pal selvatici che lo portano.",
+    "goalActive": "Abilità attiva",
+    "goalActiveDesc": "Una mossa ereditabile che il Pal impara salendo di livello. Il pianificatore cerca Pal selvatici che la conoscano o possano trasmetterla.",
+    "passivePlaceholder": "Scegli un’abilità passiva",
+    "passiveSearch": "Cerca passivi...",
+    "activePlaceholder": "Scegli un’abilità attiva",
+    "activeSearch": "Cerca abilità attive...",
+    "stepStartKnown": "I tuoi Pal iniziali",
+    "required": "tutti obbligatori",
+    "knownHint": "Ogni Pal aggiunto qui deve comparire nel percorso. Se scegli un’abilità fissa, contrassegna il Pal che la possiede.",
+    "tagTitle": "Contrassegna il portatore dell’abilità",
+    "tagHintPassive": "Scegli un Pal che abbia {name} per natura. Solo i Pal contrassegnati contano come fonte.",
+    "tagHintActive": "Scegli un Pal che impari {name} salendo di livello. Solo i Pal contrassegnati contano come fonte.",
+    "tagPal": "Contrassegna {pal} come fonte abilità",
+    "cantCarry": "Questo Pal non può fornire l’abilità scelta.",
+    "tagSummary": "{tagged} di {total} Pal contrassegnati come fonte di {name}",
+    "tagNeedOne": "Contrassegna almeno un Pal come fonte di {name}.",
+    "stepWildOptional": "Accesso selvatico",
+    "stepStartFind": "Regioni raggiungibili",
+    "findRegionsIntro": "Scegli le regioni che puoi raggiungere e il livello massimo di cattura. Cerchiamo l’abilità nei Pal selvatici, inclusi i boss di campo, e alleviamo fino al bersaglio.",
+    "knownWildHint": "Usa i tuoi Pal più catture selvatiche fino al Lv {cap} nelle regioni spuntate.",
+    "wildRegionsHint": "Scegli almeno una regione raggiungibile per cercare un Pal iniziale.",
+    "findHint": "Cerca catture selvatiche fino al Lv {cap} nelle regioni spuntate.",
+    "knownHintNeedOwned": "Aggiungi almeno un Pal iniziale.",
+    "buttonKnown": "Trova percorsi abilità",
+    "buttonFind": "Trova Pal iniziali",
+    "loadingKnown": "Cerco percorsi di allevamento con i tuoi Pal e l’obiettivo...",
+    "loadingFind": "Cerco portatori selvatici e percorsi di allevamento...",
+    "resultsOwnedEyebrow": "Percorsi con i tuoi Pal",
+    "resultsWildEyebrow": "Percorsi con catture selvatiche",
+    "resultsTitle": "Modi per portare l’abilità su {name}",
+    "noRouteKnown": "Nessun percorso combacia con questi Pal, abilità e accesso selvatico. Prova più Pal o regioni.",
+    "noRouteFind": "Nessun portatore selvatico né percorso di allevamento trovato con queste regioni e livello massimo.",
+    "emptyTitle": "Trasmetti un’abilità a un Pal.",
+    "emptyBody": "Scegli nel modulo un bersaglio, un’abilità, le regioni e il livello massimo. Il pianificatore cerca portatori selvatici e alleva fino al bersaglio.",
+    "exampleFindLabel": "Prova {target} con {skill}",
+    "exampleKnownLabel": "Prova {target} da {a} + {b}",
+    "exampleNote": "Esempio: modifica tutto dopo il caricamento.",
+    "needGoalSkill": "Scegli prima un passivo o un’abilità attiva.",
+    "needTarget": "Scegli prima un Pal bersaglio."
   }
 }

@@ -1,20 +1,26 @@
 import { palsById, uniqueCombos } from './data'
 import {
   breedEdgeKey,
+  searchActiveSkill,
   searchFromOwned,
+  searchPassive,
   searchWithWild,
   stateKeyOf,
   type BaseSearchResult,
   type OwnedInput,
   type PlanNode,
   type SearchOptions,
+  type SkillSource,
 } from './search'
-import type { Gender, PalId, Spawn, UniqueCombo } from './types'
+import type { Gender, PalId, PassiveId, SkillId, Spawn, UniqueCombo } from './types'
 
 export interface WildCatch {
   pal: PalId
   spawn: Spawn
   cost: number
+  passives?: PassiveId[]
+  skillSource?: SkillSource
+  levelUpTo?: number
 }
 
 export interface RecipeStep {
@@ -23,7 +29,21 @@ export interface RecipeStep {
   kind: 'unique' | 'formula'
   /** Required parent genders for the two gender-gated unique recipes. */
   genders?: [Gender, Gender]
+  passives?: PassiveId[]
+  skillSource?: SkillSource
+  levelUpTo?: number
 }
+
+export interface OwnedStarter {
+  pal: PalId
+  passives?: PassiveId[]
+  skillSource?: SkillSource
+  levelUpTo?: number
+}
+
+export type PathwayGoal =
+  | { kind: 'passive'; passives: PassiveId[] }
+  | { kind: 'active'; skill: SkillId }
 
 export interface Pathway {
   rank: number
@@ -34,7 +54,9 @@ export interface Pathway {
   plan: PlanNode
   recipe: RecipeStep[]
   ownedUsed: PalId[]
+  ownedStarters: OwnedStarter[]
   wildCatches: WildCatch[]
+  goal?: PathwayGoal
   uniqueSteps: number
   formulaSteps: number
   signature: string
@@ -97,6 +119,9 @@ export function recipeFromPlan(plan: PlanNode): RecipeStep[] {
       }
       const genders = recipeRequiredGenders(node.pal, node.combo, a.pal, b.pal)
       if (genders) step.genders = genders
+      if (node.passives?.length) step.passives = node.passives
+      if (node.skillSource !== undefined) step.skillSource = node.skillSource
+      if (node.levelUpTo !== undefined) step.levelUpTo = node.levelUpTo
       recipe.push(step)
     }
   }
@@ -125,6 +150,38 @@ function ownedUsedByPlan(plan: PlanNode): PalId[] {
   })
 }
 
+function ownedStartersByPlan(plan: PlanNode): OwnedStarter[] {
+  const seen = new Set<PlanNode>()
+  const starters = new Map<string, OwnedStarter>()
+
+  function visit(node: PlanNode): void {
+    if (seen.has(node)) return
+    seen.add(node)
+    if (node.source === 'owned') {
+      const key = `${node.pal}|${(node.passives ?? []).join(',')}|${node.skillSource ?? ''}|${node.levelUpTo ?? ''}`
+      if (!starters.has(key)) {
+        starters.set(key, {
+          pal: node.pal,
+          ...(node.passives?.length ? { passives: node.passives } : {}),
+          ...(node.skillSource !== undefined ? { skillSource: node.skillSource } : {}),
+          ...(node.levelUpTo !== undefined ? { levelUpTo: node.levelUpTo } : {}),
+        })
+      }
+    }
+    if (node.source === 'breed' && node.parents) {
+      visit(node.parents[0])
+      visit(node.parents[1])
+    }
+  }
+
+  visit(plan)
+  return [...starters.values()].sort((a, b) =>
+    (palsById.get(a.pal)?.name ?? a.pal).localeCompare(
+      palsById.get(b.pal)?.name ?? b.pal,
+    ),
+  )
+}
+
 function wildCatchesByPlan(plan: PlanNode): WildCatch[] {
   const seen = new Set<PlanNode>()
   const unique = new Map<PalId, WildCatch>()
@@ -139,6 +196,9 @@ function wildCatchesByPlan(plan: PlanNode): WildCatch[] {
           pal: node.pal,
           spawn: node.spawn,
           cost: node.cost,
+          ...(node.passives?.length ? { passives: node.passives } : {}),
+          ...(node.skillSource !== undefined ? { skillSource: node.skillSource } : {}),
+          ...(node.levelUpTo !== undefined ? { levelUpTo: node.levelUpTo } : {}),
         })
       }
     }
@@ -227,7 +287,7 @@ function comparePathways(a: Rankable, b: Rankable, sort: PathwaySort): number {
   return a.signature.localeCompare(b.signature)
 }
 
-function toPathway(result: BaseSearchResult, rank: number): Pathway {
+function toPathway(result: BaseSearchResult, rank: number, goal?: PathwayGoal): Pathway {
   const plan = result.plan!
   const recipe = recipeFromPlan(plan)
   return {
@@ -238,7 +298,9 @@ function toPathway(result: BaseSearchResult, rank: number): Pathway {
     plan,
     recipe,
     ownedUsed: ownedUsedByPlan(plan),
+    ownedStarters: ownedStartersByPlan(plan),
     wildCatches: wildCatchesByPlan(plan),
+    ...(goal ? { goal } : {}),
     uniqueSteps: recipe.filter((step) => step.kind === 'unique').length,
     formulaSteps: recipe.filter((step) => step.kind === 'formula').length,
     signature: planSignature(plan),
@@ -277,21 +339,18 @@ export function mergePathwayResults(
 }
 
 /**
- * Enumerate several distinct breeding plans.
- * Owned-only by default; pass `allowWild: true` with `regions`/`levelCap`
- * to allow wild catches (Q2). `objective: 'cost'` ranks by the cost model
- * (earliest time for Q2); `objective: 'depth'` ranks by breeding generations
- * (shortest first). Uses edge-removal branching: for each accepted plan, ban
- * one of its breeding transitions and re-run the shortest-path search.
+ * Enumerate several distinct breeding plans using edge-removal branching:
+ * for each accepted plan, ban one of its breeding transitions and re-run the
+ * shortest-path search.
  */
-export function findPathways(
+function enumeratePathways(
   target: PalId,
-  owned: OwnedInput[],
-  options: PathwayOptions = {},
+  options: PathwayOptions,
+  runSearch: (searchOptions: SearchOptions) => BaseSearchResult,
+  goal?: PathwayGoal,
 ): PathwaySearchResult {
   const { limit = 6, maxAttempts = 60, ...searchOptions } = options
   const sort: PathwaySort = options.objective === 'depth' ? 'shortest' : 'earliest'
-  const runSearch = options.allowWild ? searchWithWild : searchFromOwned
   const queue: Candidate[] = []
   const knownSignatures = new Set<string>()
   const triedBans = new Set<string>()
@@ -314,7 +373,7 @@ export function findPathways(
   }
 
   attempted++
-  enqueue(runSearch(target, owned, searchOptions))
+  enqueue(runSearch(searchOptions))
 
   while (queue.length > 0 && pathways.length < limit && attempted < maxAttempts) {
     const candidate = queue.shift()!
@@ -330,6 +389,7 @@ export function findPathways(
         breedingDepth: candidate.depth,
       },
       pathways.length + 1,
+      goal,
     )
     pathways.push(pathway)
     if (pathways.length >= limit) break
@@ -339,7 +399,7 @@ export function findPathways(
       if (triedBans.has(edge)) continue
       triedBans.add(edge)
       attempted++
-      const result = runSearch(target, owned, {
+      const result = runSearch({
         ...searchOptions,
         bannedEdges: new Set([edge]),
       })
@@ -356,4 +416,52 @@ export function findPathways(
     truncated: queue.length > 0 || attempted >= maxAttempts,
     attempted,
   }
+}
+
+/**
+ * Enumerate breeding plans for reaching a target species.
+ * Owned-only by default; pass `allowWild: true` with `regions`/`levelCap`
+ * to allow wild catches (Q2). `objective: 'cost'` ranks by the cost model
+ * (earliest time for Q2); `objective: 'depth'` ranks by breeding generations
+ * (shortest first).
+ */
+export function findPathways(
+  target: PalId,
+  owned: OwnedInput[],
+  options: PathwayOptions = {},
+): PathwaySearchResult {
+  const runner = options.allowWild ? searchWithWild : searchFromOwned
+  return enumeratePathways(target, options, (searchOptions) =>
+    runner(target, owned, searchOptions),
+  )
+}
+
+/** Q3: enumerate plans that end with `wantedPassives` on the target. */
+export function findPassivePathways(
+  target: PalId,
+  wantedPassives: PassiveId[],
+  owned: OwnedInput[],
+  options: PathwayOptions = {},
+): PathwaySearchResult {
+  return enumeratePathways(
+    target,
+    options,
+    (searchOptions) => searchPassive(target, wantedPassives, owned, searchOptions),
+    { kind: 'passive', passives: wantedPassives },
+  )
+}
+
+/** Q3: enumerate plans that end with `skill` on the target. */
+export function findActiveSkillPathways(
+  target: PalId,
+  skill: SkillId,
+  owned: OwnedInput[],
+  options: PathwayOptions = {},
+): PathwaySearchResult {
+  return enumeratePathways(
+    target,
+    options,
+    (searchOptions) => searchActiveSkill(target, skill, owned, searchOptions),
+    { kind: 'active', skill },
+  )
 }

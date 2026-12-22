@@ -10,7 +10,8 @@
     "comingLater": "Bientôt disponible",
     "footer": "PalBreed · aperçu du planificateur d'élevage",
     "footerNote": "Les icônes des Pals sont des espaces réservés · Données extraites de Palworld 1.0",
-    "language": "Langue"
+    "language": "Langue",
+    "navQ3Label": "· Compétences"
   },
   "common": {
     "clearAll": "Tout effacer",
@@ -44,7 +45,7 @@
     "wildAccent": "Pals manquants",
     "ownedTitle": "Faites éclore votre prochain {accent}.",
     "ownedAccent": "Pal préféré",
-    "wildIntro": "Choisissez le Pal voulu, indiquez où capturer des Pals sauvages et votre niveau maximal, puis ajoutez ce que vous possédez déjà. Nous combinons captures sauvages et élevage et classons les routes les plus rapides en premier.",
+    "wildIntro": "Choisissez le Pal voulu, marquez où vous pouvez capturer des Pals sauvages (boss de terrain compris) et votre niveau maximal, puis ajoutez ce que vous possédez. Nous mélangeons captures sauvages et élevage et classons les itinéraires les plus rapides en premier.",
     "wildEyebrow": "Votre terrain de chasse",
     "ownedEyebrow": "Vos ingrédients",
     "buildPlan": "Créer un plan d'élevage",
@@ -123,7 +124,10 @@
     "ownedPanelIntroWild": "Vous en avez déjà ? Ajoutez-les — ils ne coûtent rien, et les captures sauvages couvriront le reste.",
     "hintOwned": "Utilise uniquement les Pals ci-dessus — aucune capture sauvage ni autre Pal.",
     "emptyStepOwnedWildTitle": "3. Ajoutez vos Pals",
-    "emptyStepOwnedWildBody": "Facultatif — tout ce que vous possédez déjà est gratuit au départ."
+    "emptyStepOwnedWildBody": "Facultatif — tout ce que vous possédez déjà est gratuit au départ.",
+    "requireAll": "Utiliser tous les Pals sélectionnés",
+    "requireAllHint": "Chaque Pal sélectionné doit apparaître au moins une fois dans l’itinéraire, y compris la cible si vous la possédez.",
+    "requireAllMax": "Le mode obligatoire prend en charge jusqu’à {max} Pals. Retirez-en pour l’activer."
   },
   "pathway": {
     "route": "Route {rank}",
@@ -148,7 +152,17 @@
     "specialRecipe": "Recette spéciale",
     "genderOnly": "♂ + ♀ uniquement",
     "genderTitle": "Fonctionne uniquement si le premier parent est {first} et le second {second}",
-    "iconPlaceholder": "Icône factice de {name}"
+    "iconPlaceholder": "Icône factice de {name}",
+    "goalPassive": "Objectif passif : {name}",
+    "goalActive": "Objectif attaque : {name}",
+    "sourceLearnsetLevel": "Apprise au Nv {level}",
+    "sources": {
+      "owned": "Déjà connue",
+      "level1": "Apprise au Nv 1",
+      "eggMove": "Attaque œuf",
+      "learnset": "Attaque de niveau",
+      "inherited": "Héritée d’un parent"
+    }
   },
   "regions": {
     "selected": "{count} région sélectionnée | {count} régions sélectionnées",
@@ -183,5 +197,68 @@
   "gender": {
     "Male": "mâle",
     "Female": "femelle"
+  },
+  "skillPicker": {
+    "noMatch": "Aucune compétence ne correspond à « {query} »."
+  },
+  "skills": {
+    "badge": "Élevage de compétences · Q3",
+    "title": "Transmettre une compétence précise à votre Pal.",
+    "intro": "Choisissez une cible, un passif fixe ou une attaque active, puis les régions accessibles et le niveau maximal. Nous cherchons les porteurs sauvages — boss de terrain compris — et élevons jusqu’à la cible.",
+    "modeAria": "Point de départ",
+    "modeKnown": "Depuis mes Pals",
+    "modeKnownDesc": "Choisissez chaque Pal de départ ; tous doivent figurer dans l’itinéraire.",
+    "modeFind": "Trouver un Pal de départ",
+    "modeFindDesc": "Choisissez une cible, une compétence, des régions et un niveau maximal. Nous cherchons des porteurs sauvages.",
+    "findEyebrow": "Trouver un Pal de départ",
+    "knownEyebrow": "Planifier depuis vos Pals",
+    "buildPlan": "Créer un plan de compétence",
+    "findOn": "Recherche sauvage",
+    "knownOn": "Tous requis",
+    "stepTarget": "Pal cible",
+    "stepGoal": "Objectif de compétence",
+    "goalRandom": "Un passif aléatoire",
+    "goalRandomDesc": "Aucun passif précis — utilisez simplement chaque Pal choisi en route.",
+    "goalPassive": "Passif fixe",
+    "goalPassiveDesc": "Un passif propre à l’espèce, comme Légende. Le planificateur cherche des Pals sauvages qui le portent.",
+    "goalActive": "Attaque active",
+    "goalActiveDesc": "Une attaque héréditaire apprise en montant de niveau. Le planificateur cherche des Pals sauvages qui la connaissent ou peuvent la transmettre.",
+    "passivePlaceholder": "Choisir une compétence passive",
+    "passiveSearch": "Rechercher des passifs...",
+    "activePlaceholder": "Choisir une attaque active",
+    "activeSearch": "Rechercher des attaques...",
+    "stepStartKnown": "Vos Pals de départ",
+    "required": "tous requis",
+    "knownHint": "Chaque Pal ajouté ici doit figurer dans l’itinéraire. Pour une compétence fixe, marquez le Pal possédé qui la porte.",
+    "tagTitle": "Marquer le porteur de compétence",
+    "tagHintPassive": "Choisissez un Pal possédant naturellement {name}. Seuls les Pals marqués comptent comme source.",
+    "tagHintActive": "Choisissez un Pal apprenant {name} en montant de niveau. Seuls les Pals marqués comptent comme source.",
+    "tagPal": "Marquer {pal} comme source de compétence",
+    "cantCarry": "Ce Pal ne peut pas fournir la compétence choisie.",
+    "tagSummary": "{tagged} sur {total} Pals marqués comme source de {name}",
+    "tagNeedOne": "Marquez au moins un Pal possédé comme source de {name}.",
+    "stepWildOptional": "Accès sauvage",
+    "stepStartFind": "Régions accessibles",
+    "findRegionsIntro": "Choisissez les régions accessibles et le niveau maximal de capture. Nous cherchons la compétence chez les Pals sauvages, boss de terrain compris, puis élevons jusqu’à la cible.",
+    "knownWildHint": "Utilise vos Pals et les captures sauvages jusqu’au Nv {cap} dans les régions cochées.",
+    "wildRegionsHint": "Choisissez au moins une région accessible pour chercher un Pal de départ.",
+    "findHint": "Recherche des captures sauvages jusqu’au Nv {cap} dans les régions cochées.",
+    "knownHintNeedOwned": "Ajoutez au moins un Pal de départ.",
+    "buttonKnown": "Trouver les itinéraires",
+    "buttonFind": "Trouver des Pals de départ",
+    "loadingKnown": "Recherche d’itinéraires d’élevage avec vos Pals et l’objectif...",
+    "loadingFind": "Recherche de porteurs sauvages et d’itinéraires d’élevage...",
+    "resultsOwnedEyebrow": "Itinéraires avec vos Pals",
+    "resultsWildEyebrow": "Itinéraires avec captures sauvages",
+    "resultsTitle": "Façons d’obtenir la compétence sur {name}",
+    "noRouteKnown": "Aucun itinéraire ne correspond à ces Pals, cette compétence et cet accès sauvage. Essayez plus de Pals ou de régions.",
+    "noRouteFind": "Aucun porteur sauvage ni itinéraire d’élevage trouvé avec ces régions et ce niveau maximal.",
+    "emptyTitle": "Transmettre une compétence à un Pal.",
+    "emptyBody": "Choisissez dans le formulaire une cible, une compétence, des régions et un niveau maximal. Le planificateur trouve des porteurs sauvages et élève jusqu’à la cible.",
+    "exampleFindLabel": "Essayer {target} avec {skill}",
+    "exampleKnownLabel": "Essayer {target} depuis {a} + {b}",
+    "exampleNote": "Exemple — modifiez ce que vous voulez après le chargement.",
+    "needGoalSkill": "Choisissez d’abord un passif ou une attaque active.",
+    "needTarget": "Choisissez d’abord un Pal cible."
   }
 }

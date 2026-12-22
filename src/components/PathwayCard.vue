@@ -15,9 +15,10 @@ import {
 import PalAvatar from './PalAvatar.vue'
 import { Button } from '@/components/ui/button'
 import { regionDisplayName } from '@/i18n'
-import { palsById } from '@/lib/data'
-import { palName } from '@/lib/pal-display'
+import { activeSkillsById, passivesById, palsById } from '@/lib/data'
+import { activeSkillName, palName, passiveName } from '@/lib/pal-display'
 import type { Pathway } from '@/lib/pathways'
+import type { SkillSource } from '@/lib/search'
 import type { Pal, PalId } from '@/lib/types'
 
 const { t } = useI18n()
@@ -46,6 +47,32 @@ function regionName(id: string): string {
 
 function genderLabel(gender: 'Male' | 'Female'): string {
   return t(`gender.${gender}`)
+}
+
+function passiveLabel(id: string): string {
+  const passive = passivesById.get(id)
+  return passive ? passiveName(passive) : id
+}
+
+function goalLabel(): string | null {
+  const goal = props.pathway.goal
+  if (!goal) return null
+  if (goal.kind === 'passive') {
+    return t('pathway.goalPassive', {
+      name: goal.passives.map(passiveLabel).join(', '),
+    })
+  }
+  const skill = activeSkillsById.get(goal.skill)
+  return t('pathway.goalActive', {
+    name: skill ? activeSkillName(skill) : goal.skill,
+  })
+}
+
+function sourceLabel(source: SkillSource, levelUpTo?: number): string {
+  if (source === 'learnset' && levelUpTo !== undefined) {
+    return t('pathway.sourceLearnsetLevel', { level: levelUpTo })
+  }
+  return t(`pathway.sources.${source}`)
 }
 
 const directWildCatch = computed(
@@ -83,6 +110,13 @@ const directWildCatch = computed(
           >
             <Sparkles class="size-3" />
             {{ highlight }}
+          </span>
+          <span
+            v-if="goalLabel()"
+            class="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[11px] font-bold text-violet-700"
+          >
+            <Sparkles class="size-3" />
+            {{ goalLabel() }}
           </span>
           <span
             v-if="pathway.cost === 0"
@@ -153,12 +187,40 @@ const directWildCatch = computed(
               <span class="hidden text-[10px] font-medium text-muted-foreground sm:inline">
                 {{ regionName(catchItem.spawn.region) }}
               </span>
+              <span
+                v-for="passiveId in catchItem.passives ?? []"
+                :key="passiveId"
+                class="rounded-full bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-700"
+              >
+                {{ passiveLabel(passiveId) }}
+              </span>
+              <span
+                v-if="catchItem.skillSource"
+                class="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800"
+              >
+                {{ sourceLabel(catchItem.skillSource, catchItem.levelUpTo) }}
+              </span>
             </span>
           </div>
         </div>
 
         <p v-if="pathway.cost === 0" class="mt-2.5 text-sm leading-relaxed text-muted-foreground">
           {{ t('pathway.ownedBody', { name: palName(pal(pathway.plan.pal)) }) }}
+          <template v-for="starter in pathway.ownedStarters" :key="`${starter.pal}-${starter.passives?.join(',') ?? ''}-${starter.skillSource ?? ''}`">
+            <span
+              v-for="passiveId in starter.passives ?? []"
+              :key="passiveId"
+              class="ml-1 inline-flex rounded-full bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-700"
+            >
+              {{ passiveLabel(passiveId) }}
+            </span>
+            <span
+              v-if="starter.skillSource"
+              class="ml-1 inline-flex rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800"
+            >
+              {{ sourceLabel(starter.skillSource, starter.levelUpTo) }}
+            </span>
+          </template>
         </p>
         <p
           v-else-if="directWildCatch"
@@ -207,12 +269,25 @@ const directWildCatch = computed(
             {{ t('pathway.startWith') }}
           </span>
           <span
-            v-for="id in pathway.ownedUsed"
-            :key="id"
+            v-for="starter in pathway.ownedStarters"
+            :key="`${starter.pal}-${starter.passives?.join(',') ?? ''}-${starter.skillSource ?? ''}`"
             class="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-background py-0.5 pr-2.5 pl-1 text-xs font-semibold text-foreground shadow-xs"
           >
-            <PalAvatar :pal="pal(id)" size="xs" />
-            {{ palName(pal(id)) }}
+            <PalAvatar :pal="pal(starter.pal)" size="xs" />
+            {{ palName(pal(starter.pal)) }}
+            <span
+              v-for="passiveId in starter.passives ?? []"
+              :key="passiveId"
+              class="rounded-full bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-700"
+            >
+              {{ passiveLabel(passiveId) }}
+            </span>
+            <span
+              v-if="starter.skillSource"
+              class="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800"
+            >
+              {{ sourceLabel(starter.skillSource, starter.levelUpTo) }}
+            </span>
           </span>
         </div>
 
@@ -261,6 +336,20 @@ const directWildCatch = computed(
             <span class="inline-flex min-w-0 items-center gap-1.5 rounded-lg bg-primary/8 px-1.5 py-0.5">
               <PalAvatar :pal="pal(step.child)" size="xs" />
               <span class="truncate font-bold text-foreground">{{ palName(pal(step.child)) }}</span>
+            </span>
+
+            <span
+              v-for="passiveId in step.passives ?? []"
+              :key="passiveId"
+              class="rounded-full bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-700"
+            >
+              {{ passiveLabel(passiveId) }}
+            </span>
+            <span
+              v-if="step.skillSource"
+              class="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800"
+            >
+              {{ sourceLabel(step.skillSource, step.levelUpTo) }}
             </span>
 
             <span

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { Dna, Egg, MapPin, Sparkles } from '@lucide/vue'
+import { Dna, Egg, MapPin, Sparkles, Wand2 } from '@lucide/vue'
 import LanguageMenu from '@/components/LanguageMenu.vue'
 
 const route = useRoute()
@@ -11,7 +11,7 @@ const { t } = useI18n()
 <template>
   <div class="flex min-h-screen flex-col">
     <header class="sticky top-0 z-50 border-b border-border/70 bg-background/80 backdrop-blur-md">
-      <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
         <RouterLink
           to="/"
           class="group inline-flex items-center gap-2.5 rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -21,7 +21,7 @@ const { t } = useI18n()
           >
             <Egg class="size-5" />
           </span>
-          <span class="leading-none">
+          <span class="hidden leading-none sm:block">
             <span class="block text-base font-black tracking-tight text-foreground">PalBreed</span>
             <span
               class="mt-0.5 block text-[10px] font-bold tracking-[0.16em] text-muted-foreground uppercase"
@@ -33,13 +33,13 @@ const { t } = useI18n()
 
         <div class="flex items-center gap-2">
           <nav
-            class="flex items-center gap-1 rounded-full border border-border/70 bg-card/70 p-1 shadow-xs"
+            class="flex items-center gap-0.5 rounded-full border border-border/70 bg-card/70 p-1 shadow-xs sm:gap-1"
             :aria-label="t('app.navAria')"
           >
             <RouterLink
               to="/"
               :class="[
-                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-bold transition-colors sm:px-3',
+                'inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-bold transition-colors sm:gap-1.5 sm:px-3',
                 route.name === 'from-owned'
                   ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -52,7 +52,7 @@ const { t } = useI18n()
             <RouterLink
               to="/with-wild"
               :class="[
-                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-bold transition-colors sm:px-3',
+                'inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-bold transition-colors sm:gap-1.5 sm:px-3',
                 route.name === 'with-wild'
                   ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -62,12 +62,18 @@ const { t } = useI18n()
               {{ t('app.navQ2') }}
               <span class="hidden md:inline">{{ t('app.navQ2Label') }}</span>
             </RouterLink>
-            <span
-              class="hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-muted-foreground/55 lg:inline-flex"
-              :title="t('app.comingLater')"
+            <RouterLink
+              to="/skills"
+              :class="[
+                'inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-bold transition-colors sm:gap-1.5 sm:px-3',
+                route.name === 'skills'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+              ]"
             >
+              <Wand2 class="size-3.5" />
               {{ t('app.navQ3') }}
-            </span>
+            </RouterLink>
           </nav>
           <LanguageMenu />
         </div>

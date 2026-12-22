@@ -10,7 +10,8 @@
     "comingLater": "Demnächst",
     "footer": "PalBreed · Vorschau des Zuchtplaners",
     "footerNote": "Pal-Symbole sind Platzhalter · Daten aus Palworld 1.0",
-    "language": "Sprache"
+    "language": "Sprache",
+    "navQ3Label": "· Skills"
   },
   "common": {
     "clearAll": "Alles löschen",
@@ -44,7 +45,7 @@
     "wildAccent": "fehlenden Pals",
     "ownedTitle": "Brüte deinen nächsten {accent} aus.",
     "ownedAccent": "Lieblings-Pal",
-    "wildIntro": "Wähle den Pal, den du willst, markiere, wo du wilde Pals fangen kannst, und dein Level-Limit. Füge alles hinzu, was du schon besitzt. Wir kombinieren wilde Fänge mit Zucht und sortieren die frühesten Routen zuerst.",
+    "wildIntro": "Wähle das gewünschte Pal, markiere Regionen für Wildfänge (Feldbosse inklusive) und deine Levelgrenze und füge hinzu, was du schon besitzt. Wir kombinieren Wildfänge mit Zucht und sortieren die frühesten Routen zuerst.",
     "wildEyebrow": "Dein Jagdrevier",
     "ownedEyebrow": "Deine Zutaten",
     "buildPlan": "Zuchtplan erstellen",
@@ -123,7 +124,10 @@
     "ownedPanelIntroWild": "Schon welche? Füge sie hinzu – sie kosten nichts, und wilde Fänge decken den Rest ab.",
     "hintOwned": "Nutzt nur die Pals oben – keine wilden Fänge und keine anderen Pals.",
     "emptyStepOwnedWildTitle": "3. Deine Pals hinzufügen",
-    "emptyStepOwnedWildBody": "Optional – alles, was du schon besitzt, startet kostenlos."
+    "emptyStepOwnedWildBody": "Optional – alles, was du schon besitzt, startet kostenlos.",
+    "requireAll": "Alle ausgewählten Pals müssen vorkommen",
+    "requireAllHint": "Jeder ausgewählte Pal muss mindestens einmal in der Route vorkommen – auch das Ziel, falls du es besitzt.",
+    "requireAllMax": "Der Pflichtmodus unterstützt bis zu {max} Pals. Entferne einige, um ihn zu aktivieren."
   },
   "pathway": {
     "route": "Route {rank}",
@@ -148,7 +152,17 @@
     "specialRecipe": "Spezialrezept",
     "genderOnly": "Nur ♂ + ♀",
     "genderTitle": "Funktioniert nur, wenn der erste Elternteil {first} und der zweite {second} ist",
-    "iconPlaceholder": "{name}-Symbolplatzhalter"
+    "iconPlaceholder": "{name}-Symbolplatzhalter",
+    "goalPassive": "Passiv-Ziel: {name}",
+    "goalActive": "Attacken-Ziel: {name}",
+    "sourceLearnsetLevel": "Lernt auf Lv {level}",
+    "sources": {
+      "owned": "Schon bekannt",
+      "level1": "Lernt auf Lv 1",
+      "eggMove": "Ei-Attacke",
+      "learnset": "Level-Attacke",
+      "inherited": "Von Elternteil geerbt"
+    }
   },
   "regions": {
     "selected": "{count} Region ausgewählt | {count} Regionen ausgewählt",
@@ -183,5 +197,68 @@
   "gender": {
     "Male": "männlich",
     "Female": "weiblich"
+  },
+  "skillPicker": {
+    "noMatch": "Keine Skills passen zu „{query}“."
+  },
+  "skills": {
+    "badge": "Skill-Zucht · Q3",
+    "title": "Züchte einen bestimmten Skill auf deinen Pal.",
+    "intro": "Wähle ein Ziel, ein festes Passiv oder eine aktive Attacke sowie erreichbare Regionen und deine Levelgrenze. Wir suchen wilde Träger – Feldbosse inklusive – und züchten sie zum Ziel.",
+    "modeAria": "Startpunkt",
+    "modeKnown": "Mit meinen Pals",
+    "modeKnownDesc": "Wähle jeden Start-Pal; alle müssen in der Route vorkommen.",
+    "modeFind": "Start-Pal suchen",
+    "modeFindDesc": "Wähle Ziel, Skill, Regionen und Levelgrenze. Wir suchen wilde Träger.",
+    "findEyebrow": "Start-Pal suchen",
+    "knownEyebrow": "Mit deinen Pals planen",
+    "buildPlan": "Skill-Plan erstellen",
+    "findOn": "Wildsuche",
+    "knownOn": "Alle erforderlich",
+    "stepTarget": "Ziel-Pal",
+    "stepGoal": "Skill-Ziel",
+    "goalRandom": "Beliebiges Zufalls-Passiv",
+    "goalRandomDesc": "Kein bestimmtes Passiv – nur jeden gewählten Pal unterwegs einsetzen.",
+    "goalPassive": "Festes Passiv",
+    "goalPassiveDesc": "Ein arttypisches Passiv wie Legende. Der Planer sucht wilde Pals, die es tragen.",
+    "goalActive": "Aktive Attacke",
+    "goalActiveDesc": "Eine vererbbare Attacke, die der Pal durch Stufenaufstieg lernt. Der Planer sucht wilde Pals, die sie kennen oder weitergeben können.",
+    "passivePlaceholder": "Passiv-Skill wählen",
+    "passiveSearch": "Passive Skills suchen...",
+    "activePlaceholder": "Aktive Attacke wählen",
+    "activeSearch": "Aktive Attacken suchen...",
+    "stepStartKnown": "Deine Start-Pals",
+    "required": "alle erforderlich",
+    "knownHint": "Jeder hier hinzugefügte Pal muss in der Route vorkommen. Bei einem festen Skill markiere den eigenen Pal, der ihn trägt.",
+    "tagTitle": "Skill-Träger markieren",
+    "tagHintPassive": "Wähle einen Pal, der {name} von Natur aus hat. Nur markierte eigene Pals zählen als Quelle.",
+    "tagHintActive": "Wähle einen Pal, der {name} durch Stufenaufstieg lernt. Nur markierte eigene Pals zählen als Quelle.",
+    "tagPal": "{pal} als Skill-Quelle markieren",
+    "cantCarry": "Dieser Pal kann den gewählten Skill nicht bereitstellen.",
+    "tagSummary": "{tagged} von {total} Pals als {name}-Quelle markiert",
+    "tagNeedOne": "Markiere mindestens einen eigenen Pal als {name}-Quelle.",
+    "stepWildOptional": "Wildzugang",
+    "stepStartFind": "Erreichbare Regionen",
+    "findRegionsIntro": "Wähle erreichbare Regionen und die Levelgrenze, bis zu der du fangen kannst. Wir suchen wilde Pals, einschließlich Feldbosse, nach dem Skill und züchten zum Ziel.",
+    "knownWildHint": "Nutzt deine Pals plus Wildfänge bis Lv {cap} in den angehakten Regionen.",
+    "wildRegionsHint": "Wähle mindestens eine erreichbare Region, um einen Start-Pal zu suchen.",
+    "findHint": "Sucht Wildfänge bis Lv {cap} in den angehakten Regionen.",
+    "knownHintNeedOwned": "Füge mindestens einen Start-Pal hinzu.",
+    "buttonKnown": "Skill-Routen finden",
+    "buttonFind": "Start-Pals finden",
+    "loadingKnown": "Zuchtrouten mit deinen Pals und dem Skill-Ziel werden gesucht...",
+    "loadingFind": "Wilde Träger und Zuchtrouten werden gesucht...",
+    "resultsOwnedEyebrow": "Skill-Routen mit deinen Pals",
+    "resultsWildEyebrow": "Skill-Routen mit Wildfängen",
+    "resultsTitle": "Wege, den Skill auf {name} zu bekommen",
+    "noRouteKnown": "Keine Route passt zu diesen Pals, dem Skill und dem Wildzugang. Versuche mehr eigene Pals oder Regionen.",
+    "noRouteFind": "Kein wilder Träger und keine Zuchtroute in diesen Regionen und bis zu dieser Levelgrenze gefunden.",
+    "emptyTitle": "Züchte einen Skill auf einen Pal.",
+    "emptyBody": "Wähle im Formular Ziel, Skill-Ziel, Regionen und Levelgrenze. Der Planer findet wilde Träger und züchtet zum Ziel.",
+    "exampleFindLabel": "{target} mit {skill} testen",
+    "exampleKnownLabel": "{target} aus {a} + {b} testen",
+    "exampleNote": "Beispiel – nach dem Laden beliebig anpassbar.",
+    "needGoalSkill": "Wähle zuerst ein Passiv oder eine aktive Attacke.",
+    "needTarget": "Wähle zuerst ein Ziel-Pal."
   }
 }

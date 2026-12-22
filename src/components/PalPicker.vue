@@ -5,9 +5,9 @@ import { Check, ChevronDown, Search } from '@lucide/vue'
 import PalAvatar from './PalAvatar.vue'
 import {
   elementLabel,
+  elementStyle,
   palName,
   paldeckLabel,
-  primaryElementStyle,
   sortPals,
 } from '@/lib/pal-display'
 import type { Pal } from '@/lib/types'
@@ -103,9 +103,15 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
           <span class="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
             <span>{{ paldeckLabel(selected) }}</span>
             <span class="text-border">·</span>
-            <span class="inline-flex items-center gap-1">
-              <span :class="['size-1.5 rounded-full', primaryElementStyle(selected).dot]"></span>
-              {{ elementLabel(selected.elements[0]) }}
+            <span class="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <span
+                v-for="element in selected.elements"
+                :key="element"
+                class="inline-flex items-center gap-1"
+              >
+                <span :class="['size-1.5 rounded-full', elementStyle(element).dot]"></span>
+                {{ elementLabel(element) }}
+              </span>
             </span>
           </span>
         </span>
@@ -166,9 +172,15 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
               <span class="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
                 <span>{{ paldeckLabel(pal) }}</span>
                 <span class="text-border">·</span>
-                <span class="inline-flex items-center gap-1">
-                  <span :class="['size-1.5 rounded-full', primaryElementStyle(pal).dot]"></span>
-                  {{ elementLabel(pal.elements[0]) }}
+                <span class="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                  <span
+                    v-for="element in pal.elements"
+                    :key="element"
+                    class="inline-flex items-center gap-1"
+                  >
+                    <span :class="['size-1.5 rounded-full', elementStyle(element).dot]"></span>
+                    {{ elementLabel(element) }}
+                  </span>
                 </span>
               </span>
             </span>

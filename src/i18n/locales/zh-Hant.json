@@ -10,7 +10,8 @@
     "comingLater": "即將推出",
     "footer": "PalBreed · 繁育規劃器預覽",
     "footerNote": "帕魯圖示為佔位符 · 資料擷取自 Palworld 1.0",
-    "language": "語言"
+    "language": "語言",
+    "navQ3Label": "· 技能"
   },
   "common": {
     "clearAll": "清除全部",
@@ -44,7 +45,7 @@
     "wildAccent": "缺少的帕魯",
     "ownedTitle": "孵化你的下一個{accent}。",
     "ownedAccent": "心儀帕魯",
-    "wildIntro": "選擇你想要的帕魯，標記可捕捉野生帕魯的區域和等級上限，並加入你已有的帕魯。我們會把野生捕捉與繁育結合，並優先排列最早取得的路線。",
+    "wildIntro": "選擇目標，標記可捕捉野生帕魯（包括頭目）的區域和等級上限，並加入你已有的帕魯。我們會結合野生捕捉與繁育，並優先排列最早獲得的路線。",
     "wildEyebrow": "你的獵場",
     "ownedEyebrow": "你的材料",
     "buildPlan": "制定繁育計畫",
@@ -123,7 +124,10 @@
     "ownedPanelIntroWild": "已經有一些了？加入它們——使用不花費代價，剩下的由野生捕捉補齊。",
     "hintOwned": "只使用上方的帕魯——不會進行野生捕捉或使用其他帕魯。",
     "emptyStepOwnedWildTitle": "3. 加入你的帕魯",
-    "emptyStepOwnedWildBody": "選填——你已有的帕魯可以免費使用。"
+    "emptyStepOwnedWildBody": "選填——你已有的帕魯可以免費使用。",
+    "requireAll": "必須使用我選的全部帕魯",
+    "requireAllHint": "每個已選帕魯都必須在路線中至少出現一次；如果目標帕魯也在你的隊伍中，也一樣。",
+    "requireAllMax": "必須使用模式最多支援 {max} 隻帕魯。移除一些後才能開啟。"
   },
   "pathway": {
     "route": "路線 {rank}",
@@ -148,7 +152,17 @@
     "specialRecipe": "特殊配方",
     "genderOnly": "僅限 ♂ + ♀",
     "genderTitle": "僅當第一位親代為{first}、第二位親代為{second}時可用",
-    "iconPlaceholder": "{name} 圖示佔位符"
+    "iconPlaceholder": "{name} 圖示佔位符",
+    "goalPassive": "被動目標：{name}",
+    "goalActive": "技能目標：{name}",
+    "sourceLearnsetLevel": "Lv {level} 學會",
+    "sources": {
+      "owned": "已經會",
+      "level1": "Lv 1 就會",
+      "eggMove": "遺傳技能",
+      "learnset": "升級技能",
+      "inherited": "繼承自父母"
+    }
   },
   "regions": {
     "selected": "已選擇 {count} 個區域",
@@ -183,5 +197,68 @@
   "gender": {
     "Male": "雄性",
     "Female": "雌性"
+  },
+  "skillPicker": {
+    "noMatch": "沒有與「{query}」相符的技能。"
+  },
+  "skills": {
+    "badge": "技能培育 · Q3",
+    "title": "把指定技能培育到目標帕魯身上。",
+    "intro": "選擇目標、指定的被動或主動技能，以及你能到達的區域和等級上限。我們會搜尋野生攜帶者（包括頭目）並向目標培育。",
+    "modeAria": "起始方式",
+    "modeKnown": "從我的帕魯出發",
+    "modeKnownDesc": "選擇所有起始帕魯；牠們都必須出現在路線中。",
+    "modeFind": "幫我找起始帕魯",
+    "modeFindDesc": "選擇目標、技能、區域和等級上限，我們搜尋野生攜帶者。",
+    "findEyebrow": "尋找起始帕魯",
+    "knownEyebrow": "從你的帕魯規劃",
+    "buildPlan": "建立技能培育方案",
+    "findOn": "野生搜尋",
+    "knownOn": "全部必須使用",
+    "stepTarget": "目標帕魯",
+    "stepGoal": "技能目標",
+    "goalRandom": "任意隨機被動",
+    "goalRandomDesc": "不指定被動——只需讓選中的每隻帕魯都出現在路線中。",
+    "goalPassive": "固定被動",
+    "goalPassiveDesc": "例如傳說這類特定種族的被動。規劃器會尋找野生攜帶者。",
+    "goalActive": "主動技能",
+    "goalActiveDesc": "帕魯升級可學且能遺傳的技能。規劃器會尋找已經會或能傳遞牠的野生帕魯。",
+    "passivePlaceholder": "選擇被動技能",
+    "passiveSearch": "搜尋被動技能...",
+    "activePlaceholder": "選擇主動技能",
+    "activeSearch": "搜尋主動技能...",
+    "stepStartKnown": "你的起始帕魯",
+    "required": "全部必須使用",
+    "knownHint": "你在這裡加入的每隻帕魯都必須出現在路線中。如果選擇了固定技能，給攜帶牠的己方帕魯打標籤。",
+    "tagTitle": "標記技能攜帶者",
+    "tagHintPassive": "選擇天生擁有{name}的帕魯。只有打標籤的己方帕魯才被視為來源。",
+    "tagHintActive": "選擇升級能學會{name}的帕魯。只有打標籤的己方帕魯才被視為來源。",
+    "tagPal": "將{pal}標記為技能來源",
+    "cantCarry": "該帕魯無法提供所選技能。",
+    "tagSummary": "已標記 {tagged}/{total} 隻帕魯作為{name}來源",
+    "tagNeedOne": "至少標記一隻己方帕魯作為{name}來源。",
+    "stepWildOptional": "野生捕捉",
+    "stepStartFind": "可到達區域",
+    "findRegionsIntro": "選擇你能到達的區域和可捕捉的等級上限。我們會搜尋野生帕魯（包括頭目）身上的技能並向目標培育。",
+    "knownWildHint": "使用你的帕魯，並允許在勾選區域內捕捉 Lv {cap} 以下的野生帕魯。",
+    "wildRegionsHint": "至少選擇一個可到達的區域來尋找起始帕魯。",
+    "findHint": "在勾選區域內搜尋 Lv {cap} 以下的野生捕捉。",
+    "knownHintNeedOwned": "至少加入一隻起始帕魯。",
+    "buttonKnown": "尋找技能路線",
+    "buttonFind": "尋找起始帕魯",
+    "loadingKnown": "正在用你的帕魯規劃技能培育路線...",
+    "loadingFind": "正在搜尋野生攜帶者和培育路線...",
+    "resultsOwnedEyebrow": "使用己方帕魯的技能路線",
+    "resultsWildEyebrow": "允許野生捕捉的技能路線",
+    "resultsTitle": "把技能帶給{name}的方法",
+    "noRouteKnown": "沒有符合這些帕魯、技能和野生條件的路線。試試更多己方帕魯或區域。",
+    "noRouteFind": "在這些區域和等級上限下沒有找到野生攜帶者和培育路線。",
+    "emptyTitle": "把技能培育到帕魯身上。",
+    "emptyBody": "在上方選擇目標、技能目標、區域和等級上限。規劃器會尋找野生攜帶者並向目標培育。",
+    "exampleFindLabel": "試試{target} + {skill}",
+    "exampleKnownLabel": "試試{target}，從 {a} + {b} 出發",
+    "exampleNote": "範例設定——載入後可以隨意修改。",
+    "needGoalSkill": "請先選擇被動或主動技能。",
+    "needTarget": "請先選擇目標帕魯。"
   }
 }

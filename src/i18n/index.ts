@@ -130,6 +130,10 @@ export function skillDisplayName(skillId: string, fallback: string): string {
   return officialNames.value.activeSkills[skillId] ?? fallback
 }
 
+export function activeSkillDisplayName(skillId: string, fallback: string): string {
+  return skillDisplayName(skillId, fallback)
+}
+
 export function passiveDisplayName(passiveId: string, fallback: string): string {
   return officialNames.value.passives[passiveId] ?? fallback
 }

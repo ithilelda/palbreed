@@ -1,5 +1,5 @@
-import i18n, { palDisplayName } from '../i18n'
-import type { Pal } from './types'
+import i18n, { activeSkillDisplayName, palDisplayName, passiveDisplayName } from '../i18n'
+import type { ActiveSkill, Pal, Passive } from './types'
 
 export interface ElementStyle {
   avatar: string
@@ -74,6 +74,14 @@ const FALLBACK_STYLE: ElementStyle = {
 
 export function palName(pal: Pal): string {
   return palDisplayName(pal.id, pal.name === 'en_text' ? pal.id : pal.name)
+}
+
+export function passiveName(passive: Passive): string {
+  return passiveDisplayName(passive.id, passive.name)
+}
+
+export function activeSkillName(skill: ActiveSkill): string {
+  return activeSkillDisplayName(skill.id, skill.name)
 }
 
 export function paldeckLabel(pal: Pal): string {

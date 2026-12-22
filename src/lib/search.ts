@@ -44,6 +44,10 @@ export interface SearchOptions {
   includeInnatePassives?: boolean
   /** Internal: unordered parent-state pairs that may not be used to breed. */
   bannedEdges?: ReadonlySet<string>
+  /** Owned Pals that must each appear at least once in the route. */
+  requiredOwned?: PalId[]
+  /** Only an owned Pal tagged with the goal passives/skill may provide it. */
+  ownedOnlyGoalSources?: boolean
 }
 
 export interface OwnedPal {
@@ -242,6 +246,28 @@ function validateTarget(target: PalId): number {
   return idx
 }
 
+interface RequiredOwnedMask {
+  bitsByPal: Map<number, number>
+  maskCount: number
+  fullMask: number
+}
+
+function buildRequiredMask(
+  owned: NormalizedOwned[],
+  requiredIds: PalId[] | undefined,
+): RequiredOwnedMask {
+  const ids = [...new Set(requiredIds ?? [])]
+  if (ids.length > 8) throw new Error('Too many required owned Pals')
+  const bitsByPal = new Map<number, number>()
+  const ownedIds = new Set(owned.map((item) => item.id))
+  ids.forEach((id, index) => {
+    const palIdx = validateTarget(id)
+    if (!ownedIds.has(id)) throw new Error(`Required owned pal is not owned: ${id}`)
+    bitsByPal.set(palIdx, 1 << index)
+  })
+  return { bitsByPal, maskCount: 1 << ids.length, fullMask: (1 << ids.length) - 1 }
+}
+
 function regionSetOf(options: SearchOptions): Set<string> | null {
   return options.regions === undefined ? null : new Set(options.regions)
 }
@@ -397,7 +423,16 @@ export function searchObtain(
   const stepCost = options.stepCost ?? 1
   ensureBreedTable()
   const edgesTable = breedEdgesTable!
-  const n = pals.length
+  const required = buildRequiredMask(owned, options.requiredOwned)
+  const usedMaskCount = required.maskCount
+  const fullUsedMask = required.fullMask
+  const stateOf = (palIdx: number, used: number): number =>
+    palIdx * usedMaskCount + used
+  const decode = (key: number): { palIdx: number; used: number } => {
+    const used = key % usedMaskCount
+    return { palIdx: (key - used) / usedMaskCount, used }
+  }
+  const n = pals.length * usedMaskCount
   const costs = new Array<number>(n).fill(Infinity)
   const depths = new Array<number>(n).fill(Infinity)
   const finalized = new Uint8Array(n)
@@ -432,13 +467,14 @@ export function searchObtain(
 
   for (const item of owned) {
     const palIdx = palIndexById.get(item.id)!
-    relaxBase(palIdx, 0, { type: 'owned' })
+    const used = required.bitsByPal.get(palIdx) ?? 0
+    relaxBase(stateOf(palIdx, used), 0, { type: 'owned' })
   }
 
   if (options.allowWild !== false) {
     const wild = computeWildSources(options, targetIdx)
     for (const [palIdx, { spawn, cost }] of wild) {
-      relaxBase(palIdx, cost, { type: 'wild', spawn })
+      relaxBase(stateOf(palIdx, 0), cost, { type: 'wild', spawn })
     }
   }
 
@@ -455,20 +491,23 @@ export function searchObtain(
       continue
     }
     finalized[key] = 1
-    if (key === targetIdx) {
+    const { palIdx, used } = decode(key)
+    if (palIdx === targetIdx && used === fullUsedMask) {
       goalKey = key
       break
     }
 
     for (const otherKey of finalizedList) {
-      if (options.bannedEdges?.has(breedEdgeKey(key, otherKey))) continue
-      const edges = edgesTable[key * palCount + otherKey]
+      const other = decode(otherKey)
+      if (options.bannedEdges?.has(breedEdgeKey(palIdx, other.palIdx))) continue
+      const edges = edgesTable[palIdx * palCount + other.palIdx]
       if (!edges) continue
       const candDepth = Math.max(depths[key]!, depths[otherKey]!) + 1
       const candCost = combineCost(costs[key]!, costs[otherKey]!, options, stepCost)
+      const childUsed = used | other.used
 
       for (const edge of edges) {
-        const childKey = edge.childIdx
+        const childKey = stateOf(edge.childIdx, childUsed)
         if (finalized[childKey]) continue
         if (!isBetter(childKey, candDepth, candCost)) continue
         costs[childKey] = candCost
@@ -488,7 +527,7 @@ export function searchObtain(
   function buildPlan(key: number): PlanNode {
     const existing = memo.get(key)
     if (existing) return existing
-    const pal = palIds[key]!
+    const pal = palIds[decode(key).palIdx]!
     const parent = parents[key]
     let node: PlanNode
     if (parent) {
@@ -534,8 +573,9 @@ export function searchWithWild(
 
 /**
  * Q3 (passives): get all `wanted` passives onto `target`.
- * State is (species, bitmask of wanted passives). Wild Pals can carry one
- * rollable wanted passive (plus their innate ones); breeding unions masks.
+ * State is (species, required-owned mask, wanted passive bitmask). Wild Pals
+ * can carry one rollable wanted passive (plus their innate ones) unless
+ * `ownedOnlyGoalSources` is set; breeding unions masks.
  */
 export function searchPassive(
   target: PalId,
@@ -546,64 +586,96 @@ export function searchPassive(
   const targetIdx = validateTarget(target)
   const owned = normalizeOwned(ownedInput)
   const wanted = [...new Set(wantedInput)]
+  if (wanted.length === 0) throw new Error('At least one passive is required')
   for (const id of wanted) {
     if (!passivesById.has(id)) throw new Error(`Unknown passive id: ${id}`)
   }
   const wantedIndex = new Map<PassiveId, number>(wanted.map((id, i) => [id, i]))
   const rollable = wanted.map((id) => passivesById.get(id)!.rollable)
   const includeInnate = options.includeInnatePassives ?? true
-
-  const maskCount = 1 << wanted.length
-  const fullMask = maskCount - 1
+  const ownedOnlyGoalSources = options.ownedOnlyGoalSources ?? false
+  const objective = options.objective ?? 'cost'
+  const byDepth = objective === 'depth'
   const stepCost = options.stepCost ?? 1
   ensureBreedTable()
   const edgesTable = breedEdgesTable!
-  const stateKey = (palIdx: number, mask: number): number => palIdx * maskCount + mask
-  const decode = (key: number): { palIdx: number; mask: number } => {
+  const required = buildRequiredMask(owned, options.requiredOwned)
+  const usedMaskCount = required.maskCount
+  const fullUsedMask = required.fullMask
+
+  const maskCount = 1 << wanted.length
+  const fullMask = maskCount - 1
+  const stateKey = (palIdx: number, used: number, mask: number): number =>
+    (palIdx * usedMaskCount + used) * maskCount + mask
+  const decode = (key: number): { palIdx: number; used: number; mask: number } => {
     const mask = key % maskCount
-    const palIdx = (key - mask) / maskCount
-    return { palIdx, mask }
+    const rest = (key - mask) / maskCount
+    const used = rest % usedMaskCount
+    return { palIdx: (rest - used) / usedMaskCount, used, mask }
   }
   const maskToPassives = (mask: number): PassiveId[] =>
     wanted.filter((_, i) => (mask & (1 << i)) !== 0)
 
-  const n = pals.length * maskCount
+  const n = pals.length * usedMaskCount * maskCount
   const dist = new Array<number>(n).fill(Infinity)
+  const depths = new Array<number>(n).fill(Infinity)
   const finalized = new Uint8Array(n)
   const finalizedList: number[] = []
   const parents = new Array<BreedParent | null>(n).fill(null)
   const sources = new Array<BaseSource | null>(n).fill(null)
-  const heap = new MinHeap()
+  const heap = new MinHeap(byDepth ? depthLess : costLess)
+
+  function isBetter(key: number, depthVal: number, costVal: number): boolean {
+    const oldCost = dist[key]!
+    if (oldCost === Infinity) return true
+    if (byDepth) {
+      return (
+        depthVal < depths[key]! ||
+        (depthVal === depths[key]! && costVal < oldCost)
+      )
+    }
+    return (
+      costVal < oldCost ||
+      (costVal === oldCost && depthVal < depths[key]!)
+    )
+  }
 
   function relaxBase(key: number, cost: number, source: BaseSource): void {
-    if (cost >= dist[key]!) return
+    if (!isBetter(key, 0, cost)) return
     dist[key] = cost
+    depths[key] = 0
     sources[key] = source
     parents[key] = null
     heap.push({ key, cost, depth: 0 })
   }
 
-  function relaxBreed(key: number, cost: number, parent: BreedParent): void {
-    if (cost >= dist[key]!) return
+  function relaxBreed(key: number, depth: number, cost: number, parent: BreedParent): void {
+    if (!isBetter(key, depth, cost)) return
     dist[key] = cost
+    depths[key] = depth
     sources[key] = null
     parents[key] = parent
-    heap.push({ key, cost, depth: 0 })
+    heap.push({ key, cost, depth })
   }
 
   for (const item of owned) {
     const palIdx = palIndexById.get(item.id)!
+    const used = required.bitsByPal.get(palIdx) ?? 0
     let mask = 0
     for (const passiveId of item.passives ?? []) {
       const bit = wantedIndex.get(passiveId)
       if (bit !== undefined) mask |= 1 << bit
     }
-    relaxBase(stateKey(palIdx, mask), 0, { type: 'owned' })
+    relaxBase(stateKey(palIdx, used, mask), 0, { type: 'owned' })
   }
 
   if (options.allowWild !== false) {
     const wild = computeWildSources(options, targetIdx)
     for (const [palIdx, { spawn, cost }] of wild) {
+      if (ownedOnlyGoalSources) {
+        relaxBase(stateKey(palIdx, 0, 0), cost, { type: 'wild', spawn })
+        continue
+      }
       const pal = pals[palIdx]!
       let innateMask = 0
       if (includeInnate) {
@@ -612,10 +684,10 @@ export function searchPassive(
           if (bit !== undefined) innateMask |= 1 << bit
         }
       }
-      relaxBase(stateKey(palIdx, innateMask), cost, { type: 'wild', spawn })
+      relaxBase(stateKey(palIdx, 0, innateMask), cost, { type: 'wild', spawn })
       for (let i = 0; i < wanted.length; i++) {
         if (!rollable[i] || (innateMask & (1 << i)) !== 0) continue
-        relaxBase(stateKey(palIdx, innateMask | (1 << i)), cost, {
+        relaxBase(stateKey(palIdx, 0, innateMask | (1 << i)), cost, {
           type: 'wild',
           spawn,
         })
@@ -623,36 +695,34 @@ export function searchPassive(
     }
   }
 
-  const isGoal = (key: number): boolean => {
-    const { palIdx, mask } = decode(key)
-    return palIdx === targetIdx && mask === fullMask
-  }
-
   let goalKey = -1
 
   while (heap.size > 0) {
     const entry = heap.pop()!
     const key = entry.key
-    const cost = entry.cost
-    if (finalized[key] || cost > dist[key]!) continue
+    if (finalized[key]) continue
+    if (entry.cost !== dist[key] || entry.depth !== depths[key]) continue
     finalized[key] = 1
-    if (isGoal(key)) {
+    const { palIdx, used, mask } = decode(key)
+    if (palIdx === targetIdx && used === fullUsedMask && mask === fullMask) {
       goalKey = key
       break
     }
 
-    const { palIdx, mask } = decode(key)
     for (const otherKey of finalizedList) {
       const other = decode(otherKey)
+      if (options.bannedEdges?.has(breedEdgeKey(palIdx, other.palIdx))) continue
       const edges = edgesTable[palIdx * palCount + other.palIdx]
       if (!edges) continue
       const newMask = mask | other.mask
-      const cand = combineCost(cost, dist[otherKey]!, options, stepCost)
+      const childUsed = used | other.used
+      const candDepth = Math.max(depths[key]!, depths[otherKey]!) + 1
+      const candCost = combineCost(dist[key]!, dist[otherKey]!, options, stepCost)
 
       for (const edge of edges) {
-        const childKey = stateKey(edge.childIdx, newMask)
+        const childKey = stateKey(edge.childIdx, childUsed, newMask)
         if (finalized[childKey]) continue
-        relaxBreed(childKey, cand, {
+        relaxBreed(childKey, candDepth, candCost, {
           a: key,
           b: otherKey,
           outcome: edge.outcome,
@@ -707,9 +777,9 @@ export function searchPassive(
 
 /**
  * Q3 (active skills): get `skill` onto `target`.
- * Checks natural learnset, egg-move pool (if enabled), and inheritance of
- * inheritable skills from either parent. Wild catches of a species that learns
- * the skill at level > 1 can level up to it (level is folded into cost).
+ * Wild and owned bases can seed the skill from their level-up learnset (and
+ * bred children from egg moves) unless `ownedOnlyGoalSources` is set, in which
+ * case only owned Pals explicitly tagged with the skill can provide it.
  */
 export function searchActiveSkill(
   target: PalId,
@@ -723,25 +793,51 @@ export function searchActiveSkill(
   if (!skillInfo) throw new Error(`Unknown active skill id: ${skill}`)
   const inheritable = skillInfo.inheritable
   const useEggMoves = options.useEggMoves ?? true
-
+  const ownedOnlyGoalSources = options.ownedOnlyGoalSources ?? false
+  const objective = options.objective ?? 'cost'
+  const byDepth = objective === 'depth'
   const stepCost = options.stepCost ?? 1
   ensureBreedTable()
   const edgesTable = breedEdgesTable!
-  const stateKey = (palIdx: number, knows: 0 | 1): number => palIdx * 2 + knows
-  const decode = (key: number): { palIdx: number; knows: 0 | 1 } => {
+  const required = buildRequiredMask(owned, options.requiredOwned)
+  const usedMaskCount = required.maskCount
+  const fullUsedMask = required.fullMask
+
+  const stateKey = (palIdx: number, used: number, knows: 0 | 1): number =>
+    (palIdx * usedMaskCount + used) * 2 + knows
+  const decode = (
+    key: number,
+  ): { palIdx: number; used: number; knows: 0 | 1 } => {
     const knows = (key % 2) as 0 | 1
-    const palIdx = (key - knows) / 2
-    return { palIdx, knows }
+    const rest = (key - knows) / 2
+    const used = rest % usedMaskCount
+    return { palIdx: (rest - used) / usedMaskCount, used, knows }
   }
 
-  const n = pals.length * 2
+  const n = pals.length * usedMaskCount * 2
   const dist = new Array<number>(n).fill(Infinity)
+  const depths = new Array<number>(n).fill(Infinity)
   const finalized = new Uint8Array(n)
   const finalizedList: number[] = []
   const parents = new Array<BreedParent | null>(n).fill(null)
   const sources = new Array<BaseSource | null>(n).fill(null)
   const baseMeta = new Array<{ levelUpTo?: number; skillSource?: SkillSource } | undefined>(n)
-  const heap = new MinHeap()
+  const heap = new MinHeap(byDepth ? depthLess : costLess)
+
+  function isBetter(key: number, depthVal: number, costVal: number): boolean {
+    const oldCost = dist[key]!
+    if (oldCost === Infinity) return true
+    if (byDepth) {
+      return (
+        depthVal < depths[key]! ||
+        (depthVal === depths[key]! && costVal < oldCost)
+      )
+    }
+    return (
+      costVal < oldCost ||
+      (costVal === oldCost && depthVal < depths[key]!)
+    )
+  }
 
   function relaxBase(
     key: number,
@@ -749,56 +845,65 @@ export function searchActiveSkill(
     source: BaseSource,
     meta: { levelUpTo?: number; skillSource?: SkillSource },
   ): void {
-    if (cost >= dist[key]!) return
+    if (!isBetter(key, 0, cost)) return
     dist[key] = cost
+    depths[key] = 0
     sources[key] = source
     parents[key] = null
     baseMeta[key] = meta
     heap.push({ key, cost, depth: 0 })
   }
 
-  function relaxBreed(key: number, cost: number, parent: BreedParent): void {
-    if (cost >= dist[key]!) return
+  function relaxBreed(key: number, depth: number, cost: number, parent: BreedParent): void {
+    if (!isBetter(key, depth, cost)) return
     dist[key] = cost
+    depths[key] = depth
     sources[key] = null
     baseMeta[key] = undefined
     parents[key] = parent
-    heap.push({ key, cost, depth: 0 })
+    heap.push({ key, cost, depth })
   }
 
   for (const item of owned) {
     const palIdx = palIndexById.get(item.id)!
+    const used = required.bitsByPal.get(palIdx) ?? 0
     const learnLevel = learnLevelByPal[palIdx]!.get(skill) ?? null
     const alreadyKnown = item.skills?.includes(skill) ?? false
 
     if (alreadyKnown) {
-      relaxBase(stateKey(palIdx, 1), 0, { type: 'owned' }, { skillSource: 'owned' })
-    } else if (learnLevel !== null && learnLevel <= 1) {
-      relaxBase(stateKey(palIdx, 1), 0, { type: 'owned' }, { skillSource: 'level1' })
-    } else {
-      relaxBase(stateKey(palIdx, 0), 0, { type: 'owned' }, {})
-      if (learnLevel !== null) {
-        relaxBase(
-          stateKey(palIdx, 1),
-          levelCost(0, learnLevel, options),
-          { type: 'owned' },
-          { levelUpTo: learnLevel, skillSource: 'learnset' },
-        )
-      }
+      relaxBase(stateKey(palIdx, used, 1), 0, { type: 'owned' }, { skillSource: 'owned' })
+      continue
+    }
+    if (!ownedOnlyGoalSources && learnLevel !== null && learnLevel <= 1) {
+      relaxBase(stateKey(palIdx, used, 1), 0, { type: 'owned' }, { skillSource: 'level1' })
+      continue
+    }
+    relaxBase(stateKey(palIdx, used, 0), 0, { type: 'owned' }, {})
+    if (!ownedOnlyGoalSources && learnLevel !== null) {
+      relaxBase(
+        stateKey(palIdx, used, 1),
+        levelCost(0, learnLevel, options),
+        { type: 'owned' },
+        { levelUpTo: learnLevel, skillSource: 'learnset' },
+      )
     }
   }
 
   if (options.allowWild !== false) {
     const wild = computeWildSources(options, targetIdx)
     for (const [palIdx, { spawn, cost }] of wild) {
+      if (ownedOnlyGoalSources) {
+        relaxBase(stateKey(palIdx, 0, 0), cost, { type: 'wild', spawn }, {})
+        continue
+      }
       const learnLevel = learnLevelByPal[palIdx]!.get(skill) ?? null
       if (learnLevel !== null && learnLevel <= 1) {
-        relaxBase(stateKey(palIdx, 1), cost, { type: 'wild', spawn }, { skillSource: 'level1' })
+        relaxBase(stateKey(palIdx, 0, 1), cost, { type: 'wild', spawn }, { skillSource: 'level1' })
       } else {
-        relaxBase(stateKey(palIdx, 0), cost, { type: 'wild', spawn }, {})
+        relaxBase(stateKey(palIdx, 0, 0), cost, { type: 'wild', spawn }, {})
         if (learnLevel !== null) {
           relaxBase(
-            stateKey(palIdx, 1),
+            stateKey(palIdx, 0, 1),
             levelCost(cost, learnLevel, options),
             { type: 'wild', spawn },
             { levelUpTo: learnLevel, skillSource: 'learnset' },
@@ -808,33 +913,50 @@ export function searchActiveSkill(
     }
   }
 
-  const isGoal = (key: number): boolean => {
-    const { palIdx, knows } = decode(key)
-    return palIdx === targetIdx && knows === 1
-  }
-
   let goalKey = -1
 
   while (heap.size > 0) {
     const entry = heap.pop()!
     const key = entry.key
-    const cost = entry.cost
-    if (finalized[key] || cost > dist[key]!) continue
+    if (finalized[key]) continue
+    if (entry.cost !== dist[key] || entry.depth !== depths[key]) continue
     finalized[key] = 1
-    if (isGoal(key)) {
+    const { palIdx, used, knows } = decode(key)
+    if (palIdx === targetIdx && used === fullUsedMask && knows === 1) {
       goalKey = key
       break
     }
 
-    const { palIdx, knows } = decode(key)
     for (const otherKey of finalizedList) {
       const other = decode(otherKey)
+      if (options.bannedEdges?.has(breedEdgeKey(palIdx, other.palIdx))) continue
       const edges = edgesTable[palIdx * palCount + other.palIdx]
       if (!edges) continue
-      const breedCost = combineCost(cost, dist[otherKey]!, options, stepCost)
+      const candDepth = Math.max(depths[key]!, depths[otherKey]!) + 1
+      const breedCost = combineCost(dist[key]!, dist[otherKey]!, options, stepCost)
+      const childUsed = used | other.used
+      const inherited = inheritable && (knows === 1 || other.knows === 1)
 
       for (const edge of edges) {
         const childPalIdx = edge.childIdx
+        const childMetaParent = { a: key, b: otherKey, outcome: edge.outcome }
+
+        if (ownedOnlyGoalSources) {
+          if (inherited) {
+            const childKey = stateKey(childPalIdx, childUsed, 1)
+            if (finalized[childKey]) continue
+            relaxBreed(childKey, candDepth, breedCost, {
+              ...childMetaParent,
+              skillSource: 'inherited',
+            })
+          } else {
+            const childKey = stateKey(childPalIdx, childUsed, 0)
+            if (finalized[childKey]) continue
+            relaxBreed(childKey, candDepth, breedCost, childMetaParent)
+          }
+          continue
+        }
+
         const learnLevel = learnLevelByPal[childPalIdx]!.get(skill) ?? null
         const eggMove = useEggMoves && eggMovesByPal[childPalIdx]!.has(skill)
         const freeSource: SkillSource | null =
@@ -843,30 +965,25 @@ export function searchActiveSkill(
             : eggMove
               ? 'eggMove'
               : null
-        const inherited = inheritable && (knows === 1 || other.knows === 1)
 
         if (inherited || freeSource) {
           const skillSource: SkillSource = inherited ? 'inherited' : freeSource!
-          const childKey = stateKey(childPalIdx, 1)
+          const childKey = stateKey(childPalIdx, childUsed, 1)
           if (finalized[childKey]) continue
-          relaxBreed(childKey, breedCost, {
-            a: key,
-            b: otherKey,
-            outcome: edge.outcome,
+          relaxBreed(childKey, candDepth, breedCost, {
+            ...childMetaParent,
             skillSource,
           })
         } else {
-          const falseKey = stateKey(childPalIdx, 0)
+          const falseKey = stateKey(childPalIdx, childUsed, 0)
           if (!finalized[falseKey]) {
-            relaxBreed(falseKey, breedCost, { a: key, b: otherKey, outcome: edge.outcome })
+            relaxBreed(falseKey, candDepth, breedCost, childMetaParent)
           }
           if (learnLevel !== null) {
-            const trueKey = stateKey(childPalIdx, 1)
+            const trueKey = stateKey(childPalIdx, childUsed, 1)
             if (!finalized[trueKey]) {
-              relaxBreed(trueKey, levelCost(breedCost, learnLevel, options), {
-                a: key,
-                b: otherKey,
-                outcome: edge.outcome,
+              relaxBreed(trueKey, candDepth, levelCost(breedCost, learnLevel, options), {
+                ...childMetaParent,
                 levelUpTo: learnLevel,
                 skillSource: 'learnset',
               })
