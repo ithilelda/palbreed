@@ -259,6 +259,8 @@
     "exampleKnownLabel": "Probar {target} desde {a} + {b}",
     "exampleNote": "Ejemplo: cámbialo todo después de cargar.",
     "needGoalSkill": "Elige primero una pasiva o una habilidad activa.",
-    "needTarget": "Elige primero un Pal objetivo."
+    "needTarget": "Elige primero un Pal objetivo.",
+    "includeEggMoves": "Incluir ataques huevo",
+    "includeEggMovesHint": "Desactivado: solo ataques por nivel y herencia. Activado: una cría también puede conocer un ataque del grupo de huevo de su especie; puede dar un atajo temprano con suerte (no garantizado)."
   }
 }

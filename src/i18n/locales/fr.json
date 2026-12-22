@@ -259,6 +259,8 @@
     "exampleKnownLabel": "Essayer {target} depuis {a} + {b}",
     "exampleNote": "Exemple — modifiez ce que vous voulez après le chargement.",
     "needGoalSkill": "Choisissez d’abord un passif ou une attaque active.",
-    "needTarget": "Choisissez d’abord un Pal cible."
+    "needTarget": "Choisissez d’abord un Pal cible.",
+    "includeEggMoves": "Inclure les attaques œuf",
+    "includeEggMovesHint": "Désactivé : uniquement les attaques apprises en montant de niveau et l’héritage. Activé : un petit élevé peut aussi connaître une attaque de la réserve d’œuf de son espèce — un raccourci précoce possible, non garanti."
   }
 }

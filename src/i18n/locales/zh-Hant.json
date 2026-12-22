@@ -159,7 +159,7 @@
     "sources": {
       "owned": "已經會",
       "level1": "Lv 1 就會",
-      "eggMove": "遺傳技能",
+      "eggMove": "蛋招式",
       "learnset": "升級技能",
       "inherited": "繼承自父母"
     }
@@ -259,6 +259,8 @@
     "exampleKnownLabel": "試試{target}，從 {a} + {b} 出發",
     "exampleNote": "範例設定——載入後可以隨意修改。",
     "needGoalSkill": "請先選擇被動或主動技能。",
-    "needTarget": "請先選擇目標帕魯。"
+    "needTarget": "請先選擇目標帕魯。",
+    "includeEggMoves": "包含蛋招式",
+    "includeEggMovesHint": "關閉：僅使用升級技能和父母繼承。開啟：孵化出的帕魯也可能自帶其種族蛋池中的技能，帶來更早的捷徑（不保證獲得）。"
   }
 }

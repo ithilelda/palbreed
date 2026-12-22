@@ -38,7 +38,7 @@ export interface SearchOptions {
    * by cost). `depth` ignores wild catch levels when choosing the plan.
    */
   objective?: SearchObjective
-  /** Treat a target's egg moves as available on any child of that species. */
+  /** Treat a species' egg-move hatch pool as available on its bred children (default false). */
   useEggMoves?: boolean
   /** Include species innate passives on wild-caught Pals (default true). */
   includeInnatePassives?: boolean
@@ -777,9 +777,11 @@ export function searchPassive(
 
 /**
  * Q3 (active skills): get `skill` onto `target`.
- * Wild and owned bases can seed the skill from their level-up learnset (and
- * bred children from egg moves) unless `ownedOnlyGoalSources` is set, in which
- * case only owned Pals explicitly tagged with the skill can provide it.
+ * Wild and owned bases can seed the skill from their level-up learnset unless
+ * `ownedOnlyGoalSources` is set, in which case only owned Pals explicitly
+ * tagged with the skill can provide it. Species egg-move hatch pools are only
+ * used when `useEggMoves` is true (default false: every skill must originate
+ * from a Pal's level-up learnset).
  */
 export function searchActiveSkill(
   target: PalId,
@@ -792,7 +794,7 @@ export function searchActiveSkill(
   const skillInfo = activeSkillsById.get(skill)
   if (!skillInfo) throw new Error(`Unknown active skill id: ${skill}`)
   const inheritable = skillInfo.inheritable
-  const useEggMoves = options.useEggMoves ?? true
+  const useEggMoves = options.useEggMoves ?? false
   const ownedOnlyGoalSources = options.ownedOnlyGoalSources ?? false
   const objective = options.objective ?? 'cost'
   const byDepth = objective === 'depth'

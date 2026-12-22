@@ -259,6 +259,8 @@
     "exampleKnownLabel": "Prova {target} da {a} + {b}",
     "exampleNote": "Esempio: modifica tutto dopo il caricamento.",
     "needGoalSkill": "Scegli prima un passivo o un’abilità attiva.",
-    "needTarget": "Scegli prima un Pal bersaglio."
+    "needTarget": "Scegli prima un Pal bersaglio.",
+    "includeEggMoves": "Includi mosse uovo",
+    "includeEggMovesHint": "Disattivato: solo mosse apprese salendo di livello ed ereditarietà. Attivato: un cucciolo può anche conoscere una mossa dal pool uovo della specie, una possibile scorciatoia precoce fortunata (non garantita)."
   }
 }

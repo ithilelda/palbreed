@@ -259,6 +259,8 @@
     "exampleKnownLabel": "{target} aus {a} + {b} testen",
     "exampleNote": "Beispiel – nach dem Laden beliebig anpassbar.",
     "needGoalSkill": "Wähle zuerst ein Passiv oder eine aktive Attacke.",
-    "needTarget": "Wähle zuerst ein Ziel-Pal."
+    "needTarget": "Wähle zuerst ein Ziel-Pal.",
+    "includeEggMoves": "Ei-Attacken einbeziehen",
+    "includeEggMovesHint": "Aus: nur Level-Attacken und Vererbung. An: Ein geschlüpftes Pal kann auch eine Attacke aus dem Ei-Pool seiner Art kennen — eine mögliche frühe Abkürzung, nicht garantiert."
   }
 }

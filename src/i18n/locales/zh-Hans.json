@@ -159,7 +159,7 @@
     "sources": {
       "owned": "已经会",
       "level1": "Lv 1 就会",
-      "eggMove": "遗传技能",
+      "eggMove": "蛋招式",
       "learnset": "升级技能",
       "inherited": "继承自父母"
     }
@@ -259,6 +259,8 @@
     "exampleKnownLabel": "试试{target}，从 {a} + {b} 出发",
     "exampleNote": "示例设置——加载后可以随意修改。",
     "needGoalSkill": "请先选择被动或主动技能。",
-    "needTarget": "请先选择目标帕鲁。"
+    "needTarget": "请先选择目标帕鲁。",
+    "includeEggMoves": "包含蛋招式",
+    "includeEggMovesHint": "关闭：仅使用升级技能和父母继承。开启：孵化出的帕鲁也可能自带其种族蛋池中的技能，带来更早的捷径（不保证获得）。"
   }
 }

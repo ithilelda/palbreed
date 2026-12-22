@@ -37,6 +37,7 @@ const targetId = ref<string | null>(null)
 const passiveId = ref<string | null>(null)
 const activeSkillId = ref<string | null>(null)
 const selectedRegions = ref<string[]>([])
+const includeEggMoves = ref(false)
 const levelCap = ref(Math.max(1, ...regions.map((region) => region.levelMax ?? 1)))
 const result = ref<PathwaySearchResult | null>(null)
 const searching = ref(false)
@@ -150,7 +151,7 @@ function setGoalKind(next: GoalKind): void {
 }
 
 watch(
-  [targetId, goalKind, passiveId, activeSkillId, selectedRegions, levelCap],
+  [targetId, goalKind, passiveId, activeSkillId, selectedRegions, levelCap, includeEggMoves],
   () => {
     runId++
     result.value = null
@@ -185,6 +186,7 @@ async function handleFind(): Promise<void> {
       allowWild: true,
       regions: pickedRegions,
       levelCap: cap,
+      useEggMoves: includeEggMoves.value,
     }
 
     const runGoal = (objective: 'cost' | 'depth'): PathwaySearchResult => {
@@ -216,6 +218,7 @@ async function runExample(): Promise<void> {
   goalKind.value = 'active'
   activeSkillId.value = 'WindCutter'
   passiveId.value = null
+  includeEggMoves.value = false
   selectedRegions.value = ['grasslands']
   levelCap.value = 20
   await nextTick()
@@ -363,6 +366,24 @@ const exampleLabel = computed(() =>
                 />
               </div>
             </div>
+
+            <label
+              class="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border/70 bg-muted/20 px-3 py-2.5 transition-colors hover:border-primary/35"
+            >
+              <input
+                v-model="includeEggMoves"
+                type="checkbox"
+                class="mt-0.5 size-4 shrink-0 accent-primary"
+              />
+              <span class="min-w-0">
+                <span class="block text-xs font-extrabold text-foreground">
+                  {{ t('skills.includeEggMoves') }}
+                </span>
+                <span class="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">
+                  {{ t('skills.includeEggMovesHint') }}
+                </span>
+              </span>
+            </label>
 
             <div>
               <div class="mb-1.5 flex items-center justify-between gap-2">

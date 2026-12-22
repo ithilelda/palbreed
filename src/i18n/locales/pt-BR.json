@@ -259,6 +259,8 @@
     "exampleKnownLabel": "Testar {target} a partir de {a} + {b}",
     "exampleNote": "Exemplo — edite o que quiser depois de carregar.",
     "needGoalSkill": "Escolha primeiro uma passiva ou uma habilidade ativa.",
-    "needTarget": "Escolha primeiro um Pal alvo."
+    "needTarget": "Escolha primeiro um Pal alvo.",
+    "includeEggMoves": "Incluir ataques de ovo",
+    "includeEggMovesHint": "Desativado: só ataques por nível e herança. Ativado: um filhote também pode conhecer um ataque do pool de ovo da espécie, criando um atalho mais cedo com sorte (não garantido)."
   }
 }

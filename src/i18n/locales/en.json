@@ -259,6 +259,8 @@
     "exampleKnownLabel": "Try {target} from {a} + {b}",
     "exampleNote": "Example setup — edit anything after it loads.",
     "needGoalSkill": "Pick a passive or active skill first.",
-    "needTarget": "Pick a target Pal first."
+    "needTarget": "Pick a target Pal first.",
+    "includeEggMoves": "Include egg moves",
+    "includeEggMovesHint": "Off: only level-up skills and parent inheritance. On: a hatched child may also know a move from its species' egg pool — a lucky early shortcut, not guaranteed."
   }
 }
