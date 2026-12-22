@@ -1,31 +1,43 @@
-import { palsById } from './data'
+import { palsById, uniqueCombos } from './data'
 import {
   breedEdgeKey,
   searchFromOwned,
+  searchWithWild,
   stateKeyOf,
   type BaseSearchResult,
   type OwnedInput,
   type PlanNode,
   type SearchOptions,
 } from './search'
-import type { Gender, PalId } from './types'
+import type { Gender, PalId, Spawn, UniqueCombo } from './types'
+
+export interface WildCatch {
+  pal: PalId
+  spawn: Spawn
+  cost: number
+}
 
 export interface RecipeStep {
   child: PalId
-  childGender: Gender
-  parents: [{ pal: PalId; gender: Gender }, { pal: PalId; gender: Gender }]
+  parents: [PalId, PalId]
   kind: 'unique' | 'formula'
+  /** Required parent genders for the two gender-gated unique recipes. */
+  genders?: [Gender, Gender]
 }
 
 export interface Pathway {
   rank: number
   cost: number
+  /** Sequential breeding generations (0 = caught or owned directly). */
+  depth: number
   steps: number
   plan: PlanNode
   recipe: RecipeStep[]
   ownedUsed: PalId[]
+  wildCatches: WildCatch[]
   uniqueSteps: number
   formulaSteps: number
+  signature: string
 }
 
 export interface PathwaySearchResult {
@@ -37,11 +49,33 @@ export interface PathwaySearchResult {
   attempted: number
 }
 
-export interface PathwayOptions extends Omit<SearchOptions, 'allowWild' | 'bannedEdges'> {
+export interface PathwayOptions extends Omit<SearchOptions, 'bannedEdges'> {
   /** Maximum number of pathways to return (default 6). */
   limit?: number
   /** Safety cap on extra Dijkstra runs (default 60). */
   maxAttempts?: number
+}
+
+export type PathwaySort = 'earliest' | 'shortest'
+
+const comboByRow = new Map<number, UniqueCombo>(
+  uniqueCombos.map((combo) => [combo.rowId, combo]),
+)
+
+function recipeRequiredGenders(
+  child: PalId,
+  outcome: PlanNode['combo'],
+  parentA: PalId,
+  parentB: PalId,
+): [Gender, Gender] | undefined {
+  if (!outcome?.rowId) return undefined
+  const combo = comboByRow.get(outcome.rowId)
+  if (!combo?.genders) return undefined
+  const [comboA, comboB] = combo.parents
+  const [genderA, genderB] = combo.genders
+  if (parentA === comboA && parentB === comboB) return [genderA, genderB]
+  if (parentA === comboB && parentB === comboA) return [genderB, genderA]
+  return undefined
 }
 
 /** Flatten a PlanNode DAG into breeding steps in dependency order. */
@@ -56,15 +90,14 @@ export function recipeFromPlan(plan: PlanNode): RecipeStep[] {
       const [a, b] = node.parents
       visit(a)
       visit(b)
-      recipe.push({
+      const step: RecipeStep = {
         child: node.pal,
-        childGender: node.gender,
-        parents: [
-          { pal: a.pal, gender: a.gender },
-          { pal: b.pal, gender: b.gender },
-        ],
+        parents: [a.pal, b.pal],
         kind: node.combo?.kind ?? 'formula',
-      })
+      }
+      const genders = recipeRequiredGenders(node.pal, node.combo, a.pal, b.pal)
+      if (genders) step.genders = genders
+      recipe.push(step)
     }
   }
 
@@ -89,6 +122,38 @@ function ownedUsedByPlan(plan: PlanNode): PalId[] {
     const nameA = palsById.get(a)?.name ?? a
     const nameB = palsById.get(b)?.name ?? b
     return nameA.localeCompare(nameB)
+  })
+}
+
+function wildCatchesByPlan(plan: PlanNode): WildCatch[] {
+  const seen = new Set<PlanNode>()
+  const unique = new Map<PalId, WildCatch>()
+
+  function visit(node: PlanNode): void {
+    if (seen.has(node)) return
+    seen.add(node)
+    if (node.source === 'wild' && node.spawn) {
+      const existing = unique.get(node.pal)
+      if (!existing || node.cost < existing.cost) {
+        unique.set(node.pal, {
+          pal: node.pal,
+          spawn: node.spawn,
+          cost: node.cost,
+        })
+      }
+    }
+    if (node.source === 'breed' && node.parents) {
+      visit(node.parents[0])
+      visit(node.parents[1])
+    }
+  }
+
+  visit(plan)
+  return [...unique.values()].sort((a, b) => {
+    if (a.cost !== b.cost) return a.cost - b.cost
+    return (palsById.get(a.pal)?.name ?? a.pal).localeCompare(
+      palsById.get(b.pal)?.name ?? b.pal,
+    )
   })
 }
 
@@ -126,8 +191,8 @@ function planEdgeKeys(plan: PlanNode): string[] {
     if (seen.has(node)) return
     seen.add(node)
     if (node.source === 'breed' && node.parents) {
-      const a = stateKeyOf(node.parents[0].pal, node.parents[0].gender)
-      const b = stateKeyOf(node.parents[1].pal, node.parents[1].gender)
+      const a = stateKeyOf(node.parents[0].pal)
+      const b = stateKeyOf(node.parents[1].pal)
       edges.add(breedEdgeKey(a, b))
       visit(node.parents[0])
       visit(node.parents[1])
@@ -138,16 +203,27 @@ function planEdgeKeys(plan: PlanNode): string[] {
   return [...edges]
 }
 
-interface Candidate {
-  plan: PlanNode
+interface Rankable {
   cost: number
+  depth: number
   steps: number
   signature: string
 }
 
-function compareCandidates(a: Candidate, b: Candidate): number {
-  if (a.cost !== b.cost) return a.cost - b.cost
-  if (a.steps !== b.steps) return a.steps - b.steps
+interface Candidate extends Rankable {
+  plan: PlanNode
+}
+
+function comparePathways(a: Rankable, b: Rankable, sort: PathwaySort): number {
+  if (sort === 'shortest') {
+    if (a.depth !== b.depth) return a.depth - b.depth
+    if (a.steps !== b.steps) return a.steps - b.steps
+    if (a.cost !== b.cost) return a.cost - b.cost
+  } else {
+    if (a.cost !== b.cost) return a.cost - b.cost
+    if (a.depth !== b.depth) return a.depth - b.depth
+    if (a.steps !== b.steps) return a.steps - b.steps
+  }
   return a.signature.localeCompare(b.signature)
 }
 
@@ -157,20 +233,56 @@ function toPathway(result: BaseSearchResult, rank: number): Pathway {
   return {
     rank,
     cost: result.cost ?? 0,
+    depth: result.breedingDepth,
     steps: result.breedingSteps,
     plan,
     recipe,
     ownedUsed: ownedUsedByPlan(plan),
+    wildCatches: wildCatchesByPlan(plan),
     uniqueSteps: recipe.filter((step) => step.kind === 'unique').length,
     formulaSteps: recipe.filter((step) => step.kind === 'formula').length,
+    signature: planSignature(plan),
+  }
+}
+
+/** Sort pathways for display and assign fresh 1-based ranks. */
+export function sortPathways(pathways: Pathway[], sort: PathwaySort): Pathway[] {
+  return [...pathways]
+    .sort((a, b) => comparePathways(a, b, sort))
+    .map((pathway, index) => ({ ...pathway, rank: index + 1 }))
+}
+
+/** Merge pathway lists from multiple objectives, removing duplicate plans. */
+export function mergePathwayResults(
+  target: PalId,
+  results: PathwaySearchResult[],
+): PathwaySearchResult {
+  const seen = new Set<string>()
+  const pathways: Pathway[] = []
+  for (const result of results) {
+    for (const pathway of result.pathways) {
+      if (seen.has(pathway.signature)) continue
+      seen.add(pathway.signature)
+      pathways.push(pathway)
+    }
+  }
+  const sorted = sortPathways(pathways, 'earliest')
+  return {
+    target,
+    found: sorted.length > 0,
+    pathways: sorted,
+    truncated: results.some((result) => result.truncated),
+    attempted: results.reduce((sum, result) => sum + result.attempted, 0),
   }
 }
 
 /**
- * Enumerate several distinct owned-only breeding plans, shortest first.
- * Uses edge-removal branching: for each accepted plan, ban one of its
- * breeding transitions and re-run the shortest-path search. This is a
- * practical k-best search for the small (306-species) graph.
+ * Enumerate several distinct breeding plans.
+ * Owned-only by default; pass `allowWild: true` with `regions`/`levelCap`
+ * to allow wild catches (Q2). `objective: 'cost'` ranks by the cost model
+ * (earliest time for Q2); `objective: 'depth'` ranks by breeding generations
+ * (shortest first). Uses edge-removal branching: for each accepted plan, ban
+ * one of its breeding transitions and re-run the shortest-path search.
  */
 export function findPathways(
   target: PalId,
@@ -178,6 +290,8 @@ export function findPathways(
   options: PathwayOptions = {},
 ): PathwaySearchResult {
   const { limit = 6, maxAttempts = 60, ...searchOptions } = options
+  const sort: PathwaySort = options.objective === 'depth' ? 'shortest' : 'earliest'
+  const runSearch = options.allowWild ? searchWithWild : searchFromOwned
   const queue: Candidate[] = []
   const knownSignatures = new Set<string>()
   const triedBans = new Set<string>()
@@ -192,14 +306,15 @@ export function findPathways(
     queue.push({
       plan: result.plan,
       cost: result.cost ?? 0,
+      depth: result.breedingDepth,
       steps: result.breedingSteps,
       signature,
     })
-    queue.sort(compareCandidates)
+    queue.sort((a, b) => comparePathways(a, b, sort))
   }
 
   attempted++
-  enqueue(searchFromOwned(target, owned, searchOptions))
+  enqueue(runSearch(target, owned, searchOptions))
 
   while (queue.length > 0 && pathways.length < limit && attempted < maxAttempts) {
     const candidate = queue.shift()!
@@ -212,6 +327,7 @@ export function findPathways(
         missing: [],
         missingPals: [],
         breedingSteps: candidate.steps,
+        breedingDepth: candidate.depth,
       },
       pathways.length + 1,
     )
@@ -223,7 +339,7 @@ export function findPathways(
       if (triedBans.has(edge)) continue
       triedBans.add(edge)
       attempted++
-      const result = searchFromOwned(target, owned, {
+      const result = runSearch(target, owned, {
         ...searchOptions,
         bannedEdges: new Set([edge]),
       })
@@ -231,18 +347,13 @@ export function findPathways(
     }
   }
 
-  pathways.sort((a, b) => a.cost - b.cost || a.steps - b.steps)
-  pathways.forEach((pathway, index) => {
-    pathway.rank = index + 1
-  })
-
-  const truncated = queue.length > 0 || attempted >= maxAttempts
+  const sorted = sortPathways(pathways, sort)
 
   return {
     target,
-    found: pathways.length > 0,
-    pathways,
-    truncated,
+    found: sorted.length > 0,
+    pathways: sorted,
+    truncated: queue.length > 0 || attempted >= maxAttempts,
     attempted,
   }
 }

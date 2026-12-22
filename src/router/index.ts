@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import FromOwnedView from '@/views/FromOwnedView.vue'
+import PlannerView from '@/views/PlannerView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -7,7 +7,14 @@ const router = createRouter({
     {
       path: '/',
       name: 'from-owned',
-      component: FromOwnedView,
+      component: PlannerView,
+      props: { mode: 'owned' },
+    },
+    {
+      path: '/with-wild',
+      name: 'with-wild',
+      component: PlannerView,
+      props: { mode: 'wild' },
     },
     {
       path: '/from-owned',

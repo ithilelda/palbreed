@@ -1,0 +1,902 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue'
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Dna,
+  Info,
+  LoaderCircle,
+  MapPin,
+  PawPrint,
+  Sparkles,
+  X,
+} from '@lucide/vue'
+import PalAvatar from '@/components/PalAvatar.vue'
+import PalPicker from '@/components/PalPicker.vue'
+import PathwayCard from '@/components/PathwayCard.vue'
+import RegionPicker from '@/components/RegionPicker.vue'
+import { Button } from '@/components/ui/button'
+import {
+  findPathways,
+  mergePathwayResults,
+  sortPathways,
+  type PathwaySearchResult,
+  type PathwaySort,
+} from '@/lib/pathways'
+import { pals, palsById, regions } from '@/lib/data'
+import { elementStyle, palName, paldeckLabel, selectablePals } from '@/lib/pal-display'
+import type { Pal, PalId, Region } from '@/lib/types'
+
+const props = withDefaults(
+  defineProps<{
+    mode?: 'owned' | 'wild'
+  }>(),
+  { mode: 'owned' },
+)
+
+const isWild = computed(() => props.mode === 'wild')
+const pickerPals = computed(() => selectablePals(pals))
+const regionOptions = computed<Region[]>(() =>
+  [...regions].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+)
+const maxLevelCap = computed(() =>
+  Math.max(1, ...regionOptions.value.map((region) => region.levelMax ?? 1)),
+)
+
+const targetId = ref<string | null>(null)
+const ownedIds = ref<string[]>([])
+const selectedRegions = ref<string[]>([])
+const levelCap = ref(maxLevelCap.value)
+const result = ref<PathwaySearchResult | null>(null)
+const searching = ref(false)
+const error = ref<string | null>(null)
+const visibleCount = ref(4)
+const sortMode = ref<PathwaySort>('earliest')
+const resultsAnchor = ref<HTMLElement | null>(null)
+
+let runId = 0
+
+const targetPal = computed(() => (targetId.value ? palById(targetId.value) : null))
+const targetOwned = computed(
+  () => targetId.value !== null && ownedIds.value.includes(targetId.value),
+)
+const selectedRegionObjs = computed(() => {
+  const picked = new Set(selectedRegions.value)
+  return regionOptions.value.filter((region) => picked.has(region.id))
+})
+const reachableRegions = computed(() =>
+  selectedRegionObjs.value.filter((region) => (region.levelMin ?? 1) <= levelCap.value),
+)
+const unreachableRegions = computed(() =>
+  selectedRegionObjs.value.filter((region) => (region.levelMin ?? 1) > levelCap.value),
+)
+const maxSelectedRegionLevel = computed(() =>
+  Math.max(
+    0,
+    ...selectedRegionObjs.value.map((region) => region.levelMax ?? region.levelMin ?? levelCap.value),
+  ),
+)
+const canSearch = computed(() => {
+  if (targetId.value === null || searching.value) return false
+  if (!isWild.value) return ownedIds.value.length > 0
+  return ownedIds.value.length > 0 || reachableRegions.value.length > 0
+})
+const wildSummary = computed(() => {
+  const selected = selectedRegionObjs.value
+  if (selected.length === 0) return 'No regions picked, so no wild catches will be used.'
+
+  const reachable = reachableRegions.value.length
+  const unreachable = unreachableRegions.value.length
+  const parts: string[] = []
+  if (reachable > 0) {
+    parts.push(
+      `Wild catches are available in ${reachable} ${reachable === 1 ? 'region' : 'regions'} at Lv ${levelCap.value} or lower.`,
+    )
+  } else {
+    parts.push(
+      `Every picked region starts above Lv ${levelCap.value}, so no wild catches are available yet.`,
+    )
+  }
+  if (unreachable > 0 && reachable > 0) {
+    parts.push(
+      `${unreachable} ${unreachable === 1 ? 'region starts' : 'regions start'} above Lv ${levelCap.value} and ${unreachable === 1 ? 'is' : 'are'} skipped.`,
+    )
+  }
+  const ceiling = maxSelectedRegionLevel.value
+  if (reachable > 0 && ceiling < levelCap.value) {
+    parts.push(
+      `Your picked regions top out at Lv ${ceiling}, so the region ceiling is the stricter cap.`,
+    )
+  }
+  return parts.join(' ')
+})
+const buttonHint = computed(() => {
+  if (!isWild.value) return 'Uses only the Pals above — no wild catches or other Pals.'
+  if (selectedRegionObjs.value.length === 0) {
+    return 'No regions picked — this will use only the Pals above.'
+  }
+  if (reachableRegions.value.length === 0) {
+    return `No picked region starts at or below Lv ${levelCap.value} — add a Pal you own or raise the cap to search.`
+  }
+  const reachable = reachableRegions.value.length
+  const scope =
+    reachable === selectedRegionObjs.value.length
+      ? 'in the ticked regions'
+      : `in ${reachable} reachable ${reachable === 1 ? 'region' : 'regions'}`
+  return `Uses your Pals plus wild catches up to Lv ${levelCap.value} ${scope}.`
+})
+
+const resultTarget = computed(() =>
+  result.value ? (palsById.get(result.value.target) ?? null) : null,
+)
+const sortedPathways = computed(() =>
+  result.value ? sortPathways(result.value.pathways, sortMode.value) : [],
+)
+const displayedPathways = computed(() =>
+  sortedPathways.value.slice(0, visibleCount.value),
+)
+const hasMoreToShow = computed(
+  () => sortedPathways.value.length > displayedPathways.value.length,
+)
+
+function palById(id: PalId): Pal {
+  const pal = palsById.get(id)
+  if (!pal) throw new Error(`Unknown pal id: ${id}`)
+  return pal
+}
+
+function addOwned(id: string | null): void {
+  if (!id || ownedIds.value.includes(id)) return
+  ownedIds.value = [...ownedIds.value, id]
+}
+
+function removeOwned(id: PalId): void {
+  ownedIds.value = ownedIds.value.filter((item) => item !== id)
+}
+
+function clearOwned(): void {
+  ownedIds.value = []
+}
+
+function clearRegions(): void {
+  selectedRegions.value = []
+}
+
+function showMore(): void {
+  visibleCount.value += 4
+}
+
+function setSortMode(next: PathwaySort): void {
+  if (sortMode.value === next) return
+  sortMode.value = next
+  visibleCount.value = 4
+}
+
+watch(
+  [targetId, ownedIds, selectedRegions, levelCap],
+  () => {
+    runId++
+    result.value = null
+    error.value = null
+    searching.value = false
+  },
+  { deep: true },
+)
+
+async function handleFind(): Promise<void> {
+  const target = targetId.value
+  const owned = [...ownedIds.value]
+  if (!target || !canSearch.value) return
+
+  const wild = isWild.value
+  const pickedRegions = [...selectedRegions.value]
+  const cap = levelCap.value
+
+  const currentRun = ++runId
+  searching.value = true
+  error.value = null
+  result.value = null
+  visibleCount.value = 4
+
+  await new Promise((resolve) => setTimeout(resolve, 40))
+
+  try {
+    const baseOptions = {
+      limit: 8,
+      maxAttempts: 100,
+      ...(wild ? { allowWild: true, regions: pickedRegions, levelCap: cap } : {}),
+    }
+    let found: PathwaySearchResult
+    if (wild) {
+      const byTime = findPathways(target, owned, { ...baseOptions, objective: 'cost' })
+      const byDepth = findPathways(target, owned, { ...baseOptions, objective: 'depth' })
+      found = mergePathwayResults(target, [byTime, byDepth])
+    } else {
+      found = findPathways(target, owned, baseOptions)
+    }
+    if (currentRun !== runId) return
+    result.value = found
+    await nextTick()
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      resultsAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  } catch (caught) {
+    if (currentRun !== runId) return
+    error.value =
+      caught instanceof Error ? caught.message : 'Something went wrong while searching.'
+  } finally {
+    if (currentRun === runId) searching.value = false
+  }
+}
+
+async function runExample(): Promise<void> {
+  sortMode.value = 'earliest'
+  if (isWild.value) {
+    targetId.value = 'WindChimes'
+    ownedIds.value = ['SheepBall', 'PinkCat']
+    selectedRegions.value = ['grasslands']
+    levelCap.value = 20
+  } else {
+    targetId.value = 'Anubis'
+    ownedIds.value = ['SheepBall', 'PinkCat']
+  }
+  await nextTick()
+  await handleFind()
+}
+</script>
+
+<template>
+  <div class="relative overflow-hidden">
+    <div
+      class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[32rem] bg-[radial-gradient(60%_80%_at_70%_0%,oklch(0.86_0.08_155/0.38),transparent_65%),radial-gradient(45%_65%_at_10%_10%,oklch(0.9_0.09_80/0.45),transparent_70%)]"
+    ></div>
+
+    <div class="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
+      <section class="mb-8 max-w-3xl sm:mb-10">
+        <div
+          class="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/8 px-3 py-1 text-[11px] font-bold tracking-[0.16em] text-primary uppercase"
+        >
+          <span class="size-1.5 rounded-full bg-primary"></span>
+          Breeding planner · {{ isWild ? 'Q2' : 'Q1' }}
+        </div>
+        <h1
+          class="mt-4 text-3xl leading-[1.04] font-black tracking-[-0.03em] text-foreground sm:text-5xl lg:text-6xl"
+        >
+          <template v-if="isWild">Find your</template>
+          <template v-else>Hatch your next</template>{{ ' ' }}
+          <span class="relative inline-block text-primary">
+            {{ isWild ? 'missing Pals' : 'favorite Pal' }}.
+            <svg
+              class="absolute -bottom-1 left-0 h-2.5 w-full text-accent-foreground/25 sm:-bottom-1.5"
+              viewBox="0 0 240 12"
+              fill="none"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M3 8.5C52 2.5 150 2.5 237 7.5"
+                stroke="currentColor"
+                stroke-width="5"
+                stroke-linecap="round"
+              />
+            </svg>
+          </span>
+        </h1>
+        <p
+          v-if="isWild"
+          class="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base"
+        >
+          Pick the Pal you want, mark where you can catch wild Pals and your level cap, and add
+          anything you already own. We'll blend wild catches with breeding and rank the earliest
+          routes first.
+        </p>
+        <p v-else class="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+          Pick the Pal you want and the Pals you already have. We'll map the owned-only breeding
+          routes and rank them from shortest to longest.
+        </p>
+      </section>
+
+      <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-7">
+        <section
+          :class="[
+            'min-w-0 rounded-3xl border border-border/80 bg-card/90 p-4 shadow-sm backdrop-blur-sm sm:p-5',
+            isWild ? '' : 'lg:sticky lg:top-24',
+          ]"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-[11px] font-bold tracking-[0.18em] text-primary/80 uppercase">
+                {{ isWild ? 'Your hunting grounds' : 'Your ingredients' }}
+              </p>
+              <h2 class="mt-1 text-lg font-extrabold tracking-tight text-foreground">
+                Build a breeding plan
+              </h2>
+            </div>
+            <span
+              class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground"
+            >
+              <component :is="isWild ? MapPin : Check" class="size-3 text-primary" />
+              {{ isWild ? 'Wild catches on' : 'Owned only' }}
+            </span>
+          </div>
+
+          <div class="mt-5 space-y-5">
+            <div>
+              <div class="mb-2 flex items-center justify-between gap-2">
+                <label class="flex items-center gap-2 text-sm font-bold text-foreground">
+                  <span
+                    class="flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-extrabold text-primary-foreground"
+                  >
+                    1
+                  </span>
+                  Target Pal
+                </label>
+                <span v-if="targetPal" class="text-[11px] font-medium text-muted-foreground">
+                  {{ paldeckLabel(targetPal) }}
+                </span>
+              </div>
+              <PalPicker
+                v-model="targetId"
+                :pals="pickerPals"
+                placeholder="Pick the Pal you want"
+                search-placeholder="Search target Pals..."
+              />
+            </div>
+
+            <div v-if="isWild">
+              <div class="mb-1.5 flex items-center justify-between gap-2">
+                <label class="flex items-center gap-2 text-sm font-bold text-foreground">
+                  <span
+                    class="flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-extrabold text-primary-foreground"
+                  >
+                    2
+                  </span>
+                  Wild access
+                  <span
+                    v-if="selectedRegions.length > 0"
+                    class="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-extrabold text-primary"
+                  >
+                    {{ selectedRegions.length }}
+                  </span>
+                </label>
+                <button
+                  v-if="selectedRegions.length > 0"
+                  type="button"
+                  class="text-[11px] font-semibold text-muted-foreground transition-colors hover:text-destructive"
+                  @click="clearRegions"
+                >
+                  Clear all
+                </button>
+              </div>
+              <p class="mb-2.5 text-xs leading-relaxed text-muted-foreground">
+                Pick the regions you can reach and the level you're willing to catch up to. When
+                the two disagree, the stricter limit wins.
+              </p>
+
+              <RegionPicker
+                v-model="selectedRegions"
+                :regions="regionOptions"
+                :level-cap="levelCap"
+              />
+
+              <div class="mt-3 rounded-2xl border border-border/70 bg-muted/30 p-3">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="level-cap" class="text-xs font-bold text-foreground">
+                    Level cap
+                  </label>
+                  <span
+                    class="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-extrabold text-primary"
+                  >
+                    Lv {{ levelCap }}
+                  </span>
+                </div>
+                <input
+                  id="level-cap"
+                  v-model.number="levelCap"
+                  type="range"
+                  min="1"
+                  :max="maxLevelCap"
+                  step="1"
+                  class="level-range mt-3 w-full"
+                  :style="{
+                    '--fill': `${((levelCap - 1) / Math.max(1, maxLevelCap - 1)) * 100}%`,
+                  }"
+                />
+                <div class="mt-1 flex justify-between text-[10px] font-medium text-muted-foreground">
+                  <span>Lv 1</span>
+                  <span>Lv {{ maxLevelCap }}</span>
+                </div>
+                <p class="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                  Only wild Pals at this level or lower can be caught. Each region keeps its own
+                  ceiling too, so we always use whichever cap is smaller.
+                </p>
+              </div>
+
+              <div
+                class="mt-2.5 flex items-start gap-2 rounded-2xl border border-primary/15 bg-primary/6 px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground"
+              >
+                <MapPin class="mt-0.5 size-3.5 shrink-0 text-primary/80" />
+                <p>
+                  <span class="font-bold text-foreground">Wild access:</span>
+                  {{ wildSummary }}
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <div class="mb-1.5 flex items-center justify-between gap-2">
+                <label class="flex items-center gap-2 text-sm font-bold text-foreground">
+                  <span
+                    class="flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-extrabold text-primary-foreground"
+                  >
+                    {{ isWild ? '3' : '2' }}
+                  </span>
+                  Your Pals
+                  <span
+                    v-if="isWild"
+                    class="text-[11px] font-medium text-muted-foreground"
+                  >
+                    optional
+                  </span>
+                  <span
+                    v-if="ownedIds.length > 0"
+                    class="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-extrabold text-primary"
+                  >
+                    {{ ownedIds.length }}
+                  </span>
+                </label>
+                <button
+                  v-if="ownedIds.length > 0"
+                  type="button"
+                  class="text-[11px] font-semibold text-muted-foreground transition-colors hover:text-destructive"
+                  @click="clearOwned"
+                >
+                  Clear all
+                </button>
+              </div>
+              <p class="mb-2.5 text-xs leading-relaxed text-muted-foreground">
+                {{
+                  isWild
+                    ? "Already have some? Add them — they cost nothing to use, and wild catches will cover the rest."
+                    : 'Add every Pal you already have. They cost nothing to use.'
+                }}
+              </p>
+
+              <div v-if="ownedIds.length > 0" class="mb-2.5 flex flex-wrap gap-1.5">
+                <span
+                  v-for="id in ownedIds"
+                  :key="id"
+                  class="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background py-1 pr-1 pl-1.5 text-xs font-semibold text-foreground shadow-xs"
+                >
+                  <PalAvatar :pal="palById(id)" size="xs" />
+                  {{ palName(palById(id)) }}
+                  <button
+                    type="button"
+                    class="flex size-4 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                    :aria-label="`Remove ${palName(palById(id))}`"
+                    @click="removeOwned(id)"
+                  >
+                    <X class="size-3" />
+                  </button>
+                </span>
+              </div>
+
+              <PalPicker
+                :model-value="null"
+                :pals="pickerPals"
+                :exclude="ownedIds"
+                placeholder="Add a Pal you own"
+                search-placeholder="Search your Pals..."
+                @update:model-value="addOwned"
+              />
+            </div>
+
+            <div
+              v-if="targetPal"
+              class="flex items-center gap-3 rounded-2xl border border-border/70 bg-muted/30 p-3"
+            >
+              <PalAvatar :pal="targetPal" size="md" />
+              <div class="min-w-0 flex-1">
+                <p class="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                  Target
+                </p>
+                <p class="truncate text-sm font-extrabold text-foreground">
+                  {{ palName(targetPal) }}
+                </p>
+              </div>
+              <div class="flex flex-wrap justify-end gap-1">
+                <span
+                  v-for="element in targetPal.elements"
+                  :key="element"
+                  :class="[
+                    'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold',
+                    elementStyle(element).badge,
+                  ]"
+                >
+                  {{ element }}
+                </span>
+              </div>
+            </div>
+
+            <Button
+              size="lg"
+              class="h-12 w-full rounded-2xl text-sm font-bold shadow-sm shadow-primary/10"
+              :disabled="!canSearch"
+              @click="handleFind"
+            >
+              <LoaderCircle v-if="searching" class="size-4 animate-spin" />
+              <Sparkles v-else class="size-4" />
+              {{
+                searching
+                  ? 'Mapping routes...'
+                  : isWild
+                    ? 'Find routes with wild catches'
+                    : 'Find breeding pathways'
+              }}
+              <ArrowRight v-if="!searching" class="ml-auto size-4" />
+            </Button>
+
+            <p class="text-center text-[11px] leading-relaxed text-muted-foreground">
+              {{ buttonHint }}
+            </p>
+          </div>
+        </section>
+
+        <section class="min-w-0">
+          <div
+            v-if="searching"
+            class="rounded-3xl border border-border/80 bg-card/80 p-6 shadow-sm sm:p-8"
+          >
+            <div class="flex items-center gap-3">
+              <span
+                class="flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary"
+              >
+                <LoaderCircle class="size-5 animate-spin" />
+              </span>
+              <div>
+                <h2 class="text-lg font-extrabold tracking-tight text-foreground">
+                  Mapping your breeding routes
+                </h2>
+                <p class="mt-0.5 text-sm text-muted-foreground">
+                  {{
+                    isWild
+                      ? `Comparing wild catches up to Lv ${levelCap} with breeding combinations...`
+                      : 'Searching owned-only combinations and ranking the results...'
+                  }}
+                </p>
+              </div>
+            </div>
+            <div class="mt-6 space-y-3" aria-hidden="true">
+              <div class="h-24 animate-pulse rounded-2xl bg-muted/70"></div>
+              <div class="h-20 animate-pulse rounded-2xl bg-muted/50"></div>
+              <div class="h-20 animate-pulse rounded-2xl bg-muted/40"></div>
+            </div>
+          </div>
+
+          <div
+            v-else-if="error"
+            class="rounded-3xl border border-destructive/30 bg-destructive/5 p-6 sm:p-8"
+          >
+            <h2 class="text-lg font-extrabold tracking-tight text-foreground">
+              That search hit a snag
+            </h2>
+            <p class="mt-2 text-sm text-muted-foreground">{{ error }}</p>
+          </div>
+
+          <div
+            v-else-if="result && resultTarget"
+            ref="resultsAnchor"
+            class="scroll-mt-24 space-y-3.5"
+          >
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p class="text-[11px] font-bold tracking-[0.18em] text-primary/80 uppercase">
+                  {{ isWild ? 'Hunt & breed routes' : 'Breeding routes' }}
+                </p>
+                <h2 class="mt-1 text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+                  Ways to get
+                  <span class="text-primary">{{ palName(resultTarget) }}</span>
+                </h2>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                <span class="rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground">
+                  {{ result.pathways.length }}
+                  {{ result.pathways.length === 1 ? 'route' : 'routes' }} found
+                </span>
+                <div
+                  v-if="isWild"
+                  class="inline-flex items-center rounded-full border border-border/70 bg-muted/50 p-0.5 text-[11px] font-semibold"
+                  role="group"
+                  aria-label="Sort routes"
+                >
+                  <button
+                    type="button"
+                    class="rounded-full px-2.5 py-1 transition-colors"
+                    :class="
+                      sortMode === 'earliest'
+                        ? 'bg-primary text-primary-foreground shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground'
+                    "
+                    :aria-pressed="sortMode === 'earliest'"
+                    @click="setSortMode('earliest')"
+                  >
+                    Earliest first
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-full px-2.5 py-1 transition-colors"
+                    :class="
+                      sortMode === 'shortest'
+                        ? 'bg-primary text-primary-foreground shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground'
+                    "
+                    :aria-pressed="sortMode === 'shortest'"
+                    @click="setSortMode('shortest')"
+                  >
+                    Shortest first
+                  </button>
+                </div>
+                <span v-else class="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
+                  Shortest first
+                </span>
+              </div>
+            </div>
+
+            <div
+              v-if="!result.found"
+              class="rounded-3xl border border-border/80 bg-card p-6 text-center shadow-sm sm:p-8"
+            >
+              <span
+                class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground"
+              >
+                <Dna class="size-6" />
+              </span>
+              <h3 class="mt-4 text-lg font-extrabold tracking-tight text-foreground">
+                No route found yet
+              </h3>
+              <p
+                v-if="isWild"
+                class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground"
+              >
+                Even with wild catches up to Lv {{ levelCap }} in your picked regions, we can't
+                reach {{ palName(resultTarget) }}. Try raising the level cap, ticking more regions,
+                adding owned Pals, or picking a closer target.
+              </p>
+              <p v-else class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+                These Pals can't breed their way to {{ palName(resultTarget) }} on their own. Try
+                adding another Pal you own, or pick a closer target.
+              </p>
+            </div>
+
+            <template v-else>
+              <div
+                v-if="targetOwned"
+                class="flex items-start gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/70 px-4 py-3 text-sm text-emerald-900"
+              >
+                <Check class="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                <p class="leading-relaxed">
+                  <span class="font-bold">{{ palName(resultTarget) }}</span> is already in your
+                  collection — no breeding required.
+                </p>
+              </div>
+
+              <div class="space-y-3">
+                <PathwayCard
+                  v-for="pathway in displayedPathways"
+                  :key="`${result.target}-${pathway.rank}`"
+                  :pathway="pathway"
+                  :mode="mode"
+                  :highlight="
+                    isWild ? (sortMode === 'earliest' ? 'Earliest' : 'Shortest') : 'Shortest'
+                  "
+                  :default-open="pathway.rank === 1 && pathway.recipe.length > 0"
+                />
+              </div>
+
+              <div class="flex flex-col items-center gap-2 pt-1 text-center">
+                <Button
+                  v-if="hasMoreToShow"
+                  variant="outline"
+                  class="rounded-xl"
+                  @click="showMore"
+                >
+                  <ChevronDown class="size-3.5" />
+                  Show more routes ({{ result.pathways.length - displayedPathways.length }} left)
+                </Button>
+                <p
+                  v-if="result.truncated"
+                  class="flex max-w-md items-start justify-center gap-1.5 text-xs leading-relaxed text-muted-foreground"
+                >
+                  <Info class="mt-0.5 size-3.5 shrink-0" />
+                  <span>
+                    Showing the {{ result.pathways.length }} shortest routes found. There may be more
+                    — add or remove Pals to narrow the search.
+                  </span>
+                </p>
+                <p
+                  v-else-if="result.pathways.length > 1"
+                  class="text-xs text-muted-foreground"
+                >
+                  {{
+                    isWild
+                      ? sortMode === 'earliest'
+                        ? 'Ranked by earliest time, then fewest generations.'
+                        : 'Ranked by fewest generations, then earliest time.'
+                      : 'Ranked by generations deep, then total breeds.'
+                  }}
+                </p>
+                <p v-if="isWild" class="max-w-md text-xs leading-relaxed text-muted-foreground">
+                  Wild catches cost their spawn level and each breed adds 1; routes assume you can
+                  hunt and breed in parallel. Ticked regions open shorter routes to rarer Pals.
+                </p>
+              </div>
+            </template>
+          </div>
+
+          <div
+            v-else
+            class="relative overflow-hidden rounded-3xl border border-dashed border-border/90 bg-card/60 p-6 sm:p-8 lg:p-10"
+          >
+            <div
+              class="pointer-events-none absolute -top-10 -right-10 size-44 rounded-full bg-primary/8 blur-2xl"
+            ></div>
+            <div class="relative">
+              <span
+                class="inline-flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"
+              >
+                <component :is="isWild ? MapPin : Dna" class="size-6" />
+              </span>
+              <h2 class="mt-4 text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+                {{ isWild ? 'Your hunting map starts here' : 'Your breeding map starts here' }}
+              </h2>
+              <p class="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
+                {{
+                  isWild
+                    ? "Pick a target, mark where you can catch Pals and your level cap, and add anything you already own. We'll blend wild catches with breeding and show the earliest routes first."
+                    : "Pick a target Pal and add the Pals you already own. We'll show every route we can find, shortest first, with a step-by-step recipe to follow."
+                }}
+              </p>
+
+              <div v-if="isWild" class="mt-6 grid gap-2 sm:grid-cols-3">
+                <div class="rounded-2xl border border-border/70 bg-background/70 p-3">
+                  <span
+                    class="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                  >
+                    <PawPrint class="size-3.5" />
+                  </span>
+                  <p class="mt-2 text-xs font-bold text-foreground">1. Pick your target</p>
+                  <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                    Choose the Pal you want to add to your collection.
+                  </p>
+                </div>
+                <div class="rounded-2xl border border-border/70 bg-background/70 p-3">
+                  <span
+                    class="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                  >
+                    <MapPin class="size-3.5" />
+                  </span>
+                  <p class="mt-2 text-xs font-bold text-foreground">2. Mark wild access</p>
+                  <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                    Tick reachable regions and set your level cap.
+                  </p>
+                </div>
+                <div class="rounded-2xl border border-border/70 bg-background/70 p-3">
+                  <span
+                    class="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                  >
+                    <Check class="size-3.5" />
+                  </span>
+                  <p class="mt-2 text-xs font-bold text-foreground">3. Add your Pals</p>
+                  <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                    Optional — anything you already own starts free.
+                  </p>
+                </div>
+              </div>
+
+              <div v-else class="mt-6 grid gap-2 sm:grid-cols-3">
+                <div class="rounded-2xl border border-border/70 bg-background/70 p-3">
+                  <span
+                    class="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                  >
+                    <PawPrint class="size-3.5" />
+                  </span>
+                  <p class="mt-2 text-xs font-bold text-foreground">1. Pick your target</p>
+                  <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                    Choose the Pal you want to hatch.
+                  </p>
+                </div>
+                <div class="rounded-2xl border border-border/70 bg-background/70 p-3">
+                  <span
+                    class="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                  >
+                    <Check class="size-3.5" />
+                  </span>
+                  <p class="mt-2 text-xs font-bold text-foreground">2. Add your Pals</p>
+                  <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                    List what's already in your Palbox.
+                  </p>
+                </div>
+                <div class="rounded-2xl border border-border/70 bg-background/70 p-3">
+                  <span
+                    class="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                  >
+                    <Sparkles class="size-3.5" />
+                  </span>
+                  <p class="mt-2 text-xs font-bold text-foreground">3. Follow the route</p>
+                  <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                    Compare ranked plans and breed step by step.
+                  </p>
+                </div>
+              </div>
+
+              <div class="mt-6 flex flex-wrap items-center gap-3">
+                <Button variant="outline" size="sm" class="rounded-xl" @click="runExample">
+                  <Sparkles class="size-3.5" />
+                  {{
+                    isWild
+                      ? 'Try Hangyu · Grasslands · Lv 20'
+                      : 'Try Lamball + Cattiva → Anubis'
+                  }}
+                </Button>
+                <span class="text-xs text-muted-foreground">
+                  {{
+                    isWild
+                      ? 'with Lamball + Cattiva owned in the example'
+                      : 'or choose your own Pals in the planner'
+                  }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.level-range {
+  height: 0.5rem;
+  cursor: pointer;
+  appearance: none;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    var(--primary) 0%,
+    var(--primary) var(--fill),
+    var(--muted) var(--fill),
+    var(--muted) 100%
+  );
+  outline: none;
+}
+
+.level-range::-webkit-slider-thumb {
+  width: 1.15rem;
+  height: 1.15rem;
+  cursor: pointer;
+  appearance: none;
+  border: 3px solid var(--background);
+  border-radius: 9999px;
+  background: var(--primary);
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 2px 4px oklch(0 0 0 / 0.15);
+}
+
+.level-range::-moz-range-thumb {
+  width: 1.15rem;
+  height: 1.15rem;
+  cursor: pointer;
+  border: 3px solid var(--background);
+  border-radius: 9999px;
+  background: var(--primary);
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 2px 4px oklch(0 0 0 / 0.15);
+}
+
+.level-range:focus-visible {
+  box-shadow: 0 0 0 3px oklch(from var(--ring) l c h / 0.3);
+}
+</style>

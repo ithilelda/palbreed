@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router'
-import { Dna, Egg, Sparkles } from '@lucide/vue'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { Dna, Egg, MapPin, Sparkles } from '@lucide/vue'
+
+const route = useRoute()
 </script>
 
 <template>
@@ -32,30 +34,42 @@ import { Dna, Egg, Sparkles } from '@lucide/vue'
         >
           <RouterLink
             to="/"
-            class="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground shadow-sm"
+            :class="[
+              'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-bold transition-colors sm:px-3',
+              route.name === 'from-owned'
+                ? 'bg-primary text-primary-foreground shadow-sm'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+            ]"
           >
             <Sparkles class="size-3.5" />
             Q1
             <span class="hidden sm:inline">· From my Pals</span>
           </RouterLink>
+          <RouterLink
+            to="/with-wild"
+            :class="[
+              'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-bold transition-colors sm:px-3',
+              route.name === 'with-wild'
+                ? 'bg-primary text-primary-foreground shadow-sm'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+            ]"
+          >
+            <MapPin class="size-3.5" />
+            Q2
+            <span class="hidden md:inline">· Missing Pals</span>
+          </RouterLink>
           <span
-            class="hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-muted-foreground/55 sm:inline-flex"
+            class="hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-muted-foreground/55 lg:inline-flex"
             title="Coming later"
           >
-            Q2 <span class="hidden md:inline">· Missing Pals</span>
-          </span>
-          <span
-            class="hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-muted-foreground/55 md:inline-flex"
-            title="Coming later"
-          >
-            Q3 <span class="hidden lg:inline">· Skills</span>
+            Q3 · Skills
           </span>
         </nav>
       </div>
     </header>
 
     <main class="flex-1">
-      <RouterView />
+      <RouterView :key="String(route.name)" />
     </main>
 
     <footer class="border-t border-border/60 bg-card/40">
@@ -64,7 +78,7 @@ import { Dna, Egg, Sparkles } from '@lucide/vue'
       >
         <p class="inline-flex items-center gap-1.5">
           <Dna class="size-3.5 text-primary/70" />
-          PalBreed · owned-only planner preview
+          PalBreed · breeding planner preview
         </p>
         <p>Pal icons are placeholders · Data extracted from Palworld 1.0</p>
       </div>

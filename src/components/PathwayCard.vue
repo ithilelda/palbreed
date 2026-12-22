@@ -1,9 +1,19 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { ArrowRight, ChevronDown, Clock, GitBranch, PawPrint, Sparkles } from '@lucide/vue'
+import { computed, ref } from 'vue'
+import {
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Dna,
+  GitBranch,
+  MapPin,
+  PawPrint,
+  Sparkles,
+} from '@lucide/vue'
 import PalAvatar from './PalAvatar.vue'
 import { Button } from '@/components/ui/button'
-import { palsById } from '@/lib/data'
+import { palsById, regionsById } from '@/lib/data'
 import { palName } from '@/lib/pal-display'
 import type { Pathway } from '@/lib/pathways'
 import type { Pal, PalId } from '@/lib/types'
@@ -12,8 +22,10 @@ const props = withDefaults(
   defineProps<{
     pathway: Pathway
     defaultOpen?: boolean
+    mode?: 'owned' | 'wild'
+    highlight?: string
   }>(),
-  { defaultOpen: false },
+  { defaultOpen: false, mode: 'owned', highlight: 'Shortest' },
 )
 
 const open = ref(props.defaultOpen)
@@ -27,6 +39,14 @@ function pal(id: PalId): Pal {
 function genderGlyph(gender: 'Male' | 'Female'): string {
   return gender === 'Male' ? '♂' : '♀'
 }
+
+function regionName(id: string): string {
+  return regionsById.get(id)?.name ?? id
+}
+
+const directWildCatch = computed(
+  () => props.pathway.recipe.length === 0 && props.pathway.wildCatches.length > 0,
+)
 </script>
 
 <template>
@@ -58,7 +78,7 @@ function genderGlyph(gender: 'Male' | 'Female'): string {
             class="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary"
           >
             <Sparkles class="size-3" />
-            Shortest
+            {{ highlight }}
           </span>
           <span
             v-if="pathway.cost === 0"
@@ -71,7 +91,17 @@ function genderGlyph(gender: 'Male' | 'Female'): string {
         <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <span class="inline-flex items-center gap-1.5 rounded-lg bg-muted/70 px-2 py-1">
             <Clock class="size-3.5 text-primary/80" />
-            {{ pathway.cost }} {{ pathway.cost === 1 ? 'generation' : 'generations' }} deep
+            <template v-if="mode === 'wild'">Earliest time {{ pathway.cost }}</template>
+            <template v-else>
+              {{ pathway.cost }} {{ pathway.cost === 1 ? 'generation' : 'generations' }} deep
+            </template>
+          </span>
+          <span
+            v-if="mode === 'wild'"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-muted/70 px-2 py-1"
+          >
+            <Dna class="size-3.5 text-primary/80" />
+            {{ pathway.depth }} {{ pathway.depth === 1 ? 'generation' : 'generations' }} deep
           </span>
           <span class="inline-flex items-center gap-1.5 rounded-lg bg-muted/70 px-2 py-1">
             <GitBranch class="size-3.5 text-primary/80" />
@@ -87,9 +117,43 @@ function genderGlyph(gender: 'Male' | 'Female'): string {
           </span>
         </div>
 
+        <div
+          v-if="pathway.wildCatches.length > 0"
+          class="mt-2.5 flex flex-wrap items-center gap-1.5"
+        >
+          <span
+            class="inline-flex items-center gap-1 text-[10px] font-bold tracking-wider text-primary/80 uppercase"
+          >
+            <MapPin class="size-3" />
+            Catch
+          </span>
+          <span
+            v-for="catchItem in pathway.wildCatches"
+            :key="catchItem.pal"
+            class="inline-flex items-center gap-1 rounded-full border border-border/70 bg-background py-0.5 pr-2 pl-1 text-[11px] font-semibold text-foreground shadow-xs"
+            :title="`${palName(pal(catchItem.pal))} · Lv ${catchItem.spawn.levelMin}–${catchItem.spawn.levelMax} · ${regionName(catchItem.spawn.region)} · ${catchItem.spawn.area}${catchItem.spawn.time === 'night' ? ' · night only' : ''}`"
+          >
+            <PalAvatar :pal="pal(catchItem.pal)" size="xs" />
+            {{ palName(pal(catchItem.pal)) }}
+            <span class="rounded-full bg-primary/10 px-1.5 text-[10px] font-extrabold text-primary">
+              Lv {{ catchItem.spawn.levelMin }}
+            </span>
+            <span class="hidden text-[10px] font-medium text-muted-foreground sm:inline">
+              {{ regionName(catchItem.spawn.region) }}
+            </span>
+          </span>
+        </div>
+
         <p v-if="pathway.cost === 0" class="mt-2.5 text-sm leading-relaxed text-muted-foreground">
           You already have {{ palName(pal(pathway.plan.pal)) }} in your collection — no breeding
           needed.
+        </p>
+        <p
+          v-else-if="directWildCatch"
+          class="mt-2.5 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground"
+        >
+          <CheckCircle2 class="mt-0.5 size-3.5 shrink-0 text-emerald-600" />
+          No breeding needed — catch {{ palName(pal(pathway.plan.pal)) }} in the wild.
         </p>
         <p v-else class="mt-2.5 text-xs leading-relaxed text-muted-foreground">
           Uses {{ pathway.uniqueSteps }} special {{ pathway.uniqueSteps === 1 ? 'recipe' : 'recipes' }}
@@ -125,7 +189,7 @@ function genderGlyph(gender: 'Male' | 'Female'): string {
         v-if="open && pathway.recipe.length > 0"
         class="border-t border-border/70 bg-muted/25 px-4 py-4 sm:px-5"
       >
-        <div class="flex flex-wrap items-center gap-2">
+        <div v-if="pathway.ownedUsed.length > 0" class="flex flex-wrap items-center gap-2">
           <span class="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
             Start with
           </span>
@@ -164,30 +228,18 @@ function genderGlyph(gender: 'Male' | 'Female'): string {
             </span>
 
             <span class="inline-flex min-w-0 items-center gap-1.5">
-              <PalAvatar :pal="pal(step.parents[0].pal)" size="xs" />
+              <PalAvatar :pal="pal(step.parents[0])" size="xs" />
               <span class="truncate font-semibold text-foreground">
-                {{ palName(pal(step.parents[0].pal)) }}
-              </span>
-              <span
-                class="text-[11px] font-bold text-muted-foreground"
-                :title="step.parents[0].gender"
-              >
-                {{ genderGlyph(step.parents[0].gender) }}
+                {{ palName(pal(step.parents[0])) }}
               </span>
             </span>
 
             <span class="text-sm font-black text-muted-foreground/70">+</span>
 
             <span class="inline-flex min-w-0 items-center gap-1.5">
-              <PalAvatar :pal="pal(step.parents[1].pal)" size="xs" />
+              <PalAvatar :pal="pal(step.parents[1])" size="xs" />
               <span class="truncate font-semibold text-foreground">
-                {{ palName(pal(step.parents[1].pal)) }}
-              </span>
-              <span
-                class="text-[11px] font-bold text-muted-foreground"
-                :title="step.parents[1].gender"
-              >
-                {{ genderGlyph(step.parents[1].gender) }}
+                {{ palName(pal(step.parents[1])) }}
               </span>
             </span>
 
@@ -196,14 +248,21 @@ function genderGlyph(gender: 'Male' | 'Female'): string {
             <span class="inline-flex min-w-0 items-center gap-1.5 rounded-lg bg-primary/8 px-1.5 py-0.5">
               <PalAvatar :pal="pal(step.child)" size="xs" />
               <span class="truncate font-bold text-foreground">{{ palName(pal(step.child)) }}</span>
-              <span class="text-[11px] font-bold text-muted-foreground" :title="step.childGender">
-                {{ genderGlyph(step.childGender) }}
-              </span>
             </span>
 
             <span
+              v-if="step.genders"
+              class="ml-auto inline-flex items-center gap-1 rounded-full border border-pink-200 bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-pink-700"
+              :title="`Only works when the first parent is ${step.genders[0]} and the second is ${step.genders[1]}`"
+            >
+              {{ genderGlyph(step.genders[0]) }} + {{ genderGlyph(step.genders[1]) }} only
+            </span>
+            <span
               v-if="step.kind === 'unique'"
-              class="ml-auto rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700"
+              :class="[
+                'rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700',
+                step.genders ? '' : 'ml-auto',
+              ]"
             >
               Special recipe
             </span>

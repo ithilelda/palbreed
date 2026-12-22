@@ -22,6 +22,7 @@ const formulaPoolPals: Pal[] = appData.formulaPool.map((id) => {
 })
 
 const breedCache = new Map<string, BreedOutcome | null>()
+const pairOutcomesCache = new Map<string, BreedOutcome[]>()
 
 function comboMatches(
   combo: UniqueCombo,
@@ -97,19 +98,29 @@ export function breedChild(
   return outcome
 }
 
+/**
+ * All outcomes possible for an unordered pair, ignoring which parent is male
+ * or female. Only the two CatMage + FoxMage combos depend on parent genders;
+ * every other pair has a single outcome (unique recipe or rank formula).
+ */
 export function breedOutcomesForPair(a: PalId, b: PalId): BreedOutcome[] {
+  const key = pairKey(a, b)
+  const cached = pairOutcomesCache.get(key)
+  if (cached) return cached
+
   const seen = new Set<string>()
   const outcomes: BreedOutcome[] = []
   for (const genderA of GENDERS) {
     for (const genderB of GENDERS) {
       const outcome = breedChild(a, b, genderA, genderB)
       if (!outcome) continue
-      const key = `${outcome.child}|${outcome.kind}|${outcome.rowId ?? ''}`
-      if (seen.has(key)) continue
-      seen.add(key)
+      const outcomeKey = `${outcome.child}|${outcome.kind}|${outcome.rowId ?? ''}`
+      if (seen.has(outcomeKey)) continue
+      seen.add(outcomeKey)
       outcomes.push(outcome)
     }
   }
+  pairOutcomesCache.set(key, outcomes)
   return outcomes
 }
 

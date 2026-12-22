@@ -1,9 +1,7 @@
-import { breedChild, possibleChildGenders } from './breeding'
+import { breedOutcomesForPair } from './breeding'
 import { activeSkillsById, passivesById, pals } from './data'
 import type {
   BreedOutcome,
-  Gender,
-  Pal,
   PalId,
   PassiveId,
   SkillId,
@@ -13,6 +11,7 @@ import type {
 export type CostMode = 'level' | 'count'
 export type CostCombine = 'max' | 'sum'
 export type SkillSource = 'owned' | 'level1' | 'eggMove' | 'learnset' | 'inherited'
+export type SearchObjective = 'cost' | 'depth'
 
 export interface SearchOptions {
   /** Region ids the player can access. Omit for all regions; [] means none. */
@@ -33,19 +32,22 @@ export interface SearchOptions {
   combine?: CostCombine
   /** Extra cost for one breeding step (default 1). */
   stepCost?: number
+  /**
+   * What the shortest-path search optimizes: `cost` (default, earliest time
+   * under the cost model) or `depth` (fewest breeding generations, tie-broken
+   * by cost). `depth` ignores wild catch levels when choosing the plan.
+   */
+  objective?: SearchObjective
   /** Treat a target's egg moves as available on any child of that species. */
   useEggMoves?: boolean
   /** Include species innate passives on wild-caught Pals (default true). */
   includeInnatePassives?: boolean
-  /** Require the target result to have this gender. */
-  targetGender?: Gender
   /** Internal: unordered parent-state pairs that may not be used to breed. */
   bannedEdges?: ReadonlySet<string>
 }
 
 export interface OwnedPal {
   id: PalId
-  gender?: Gender
   passives?: PassiveId[]
   skills?: SkillId[]
 }
@@ -54,7 +56,6 @@ export type OwnedInput = PalId | OwnedPal
 
 export interface MissingPal {
   pal: PalId
-  gender: Gender
   spawn: Spawn
   cost: number
   levelUpTo?: number
@@ -62,7 +63,6 @@ export interface MissingPal {
 
 export interface PlanNode {
   pal: PalId
-  gender: Gender
   source: 'owned' | 'wild' | 'breed'
   cost: number
   spawn?: Spawn
@@ -81,6 +81,8 @@ export interface BaseSearchResult {
   missing: MissingPal[]
   missingPals: PalId[]
   breedingSteps: number
+  /** Number of sequential breeding generations in the plan (0 = caught / owned). */
+  breedingDepth: number
 }
 
 export interface PassiveSearchResult extends BaseSearchResult {
@@ -114,10 +116,23 @@ interface BreedParent {
 interface HeapEntry {
   key: number
   cost: number
+  depth: number
 }
+
+type HeapLess = (a: HeapEntry, b: HeapEntry) => boolean
+
+const costLess: HeapLess = (a, b) =>
+  a.cost !== b.cost ? a.cost < b.cost : a.depth < b.depth
+const depthLess: HeapLess = (a, b) =>
+  a.depth !== b.depth ? a.depth < b.depth : a.cost < b.cost
 
 class MinHeap {
   private items: HeapEntry[] = []
+  private less: HeapLess
+
+  constructor(less: HeapLess = costLess) {
+    this.less = less
+  }
 
   get size(): number {
     return this.items.length
@@ -125,12 +140,13 @@ class MinHeap {
 
   push(entry: HeapEntry): void {
     const items = this.items
+    let i = items.length
     items.push(entry)
-    let i = items.length - 1
     while (i > 0) {
       const parent = (i - 1) >> 1
-      if (items[parent]!.cost <= entry.cost) break
-      items[i] = items[parent]!
+      const parentItem = items[parent]!
+      if (!this.less(entry, parentItem)) break
+      items[i] = parentItem
       i = parent
     }
     items[i] = entry
@@ -149,8 +165,8 @@ class MinHeap {
       if (left >= n) break
       const right = left + 1
       let smallest = left
-      if (right < n && items[right]!.cost < items[left]!.cost) smallest = right
-      if (items[smallest]!.cost >= last.cost) break
+      if (right < n && this.less(items[right]!, items[left]!)) smallest = right
+      if (!this.less(items[smallest]!, last)) break
       items[i] = items[smallest]!
       i = smallest
     }
@@ -162,11 +178,11 @@ class MinHeap {
 const palIds = pals.map((p) => p.id)
 const palIndexById = new Map<PalId, number>(palIds.map((id, i) => [id, i]))
 
-/** Numeric Dijkstra state key for a (pal, gender) pair. */
-export function stateKeyOf(palId: PalId, gender: Gender): number {
+/** Numeric Dijkstra state key for a Pal species. */
+export function stateKeyOf(palId: PalId): number {
   const palIdx = palIndexById.get(palId)
   if (palIdx === undefined) throw new Error(`Unknown pal id: ${palId}`)
-  return palIdx * 2 + genderIndex(gender)
+  return palIdx
 }
 
 /** Stable key for an unordered pair of parent states. */
@@ -179,47 +195,37 @@ const learnLevelByPal: Map<SkillId, number>[] = pals.map(
 )
 const eggMovesByPal: Set<SkillId>[] = pals.map((p) => new Set(p.eggMoves))
 const palCount = pals.length
-const possibleGenderIndices: (0 | 1)[][] = pals.map((p) =>
-  possibleChildGenders(p).map(genderIndex),
-)
 
-// Precomputed breeding lookup keyed by (palA, genderA, palB). The other parent's
-// gender is always the opposite. Built lazily on first search.
-let breedOutcomeTable: (BreedOutcome | null)[] | null = null
-let breedChildIndexTable: Int16Array | null = null
+interface BreedEdge {
+  outcome: BreedOutcome
+  childIdx: number
+}
+
+// Precomputed genderless breeding edges keyed by (palA * palCount + palB).
+// Only the two gender-gated unique combos (CatMage + FoxMage) have two
+// outcomes for the same parent pair. Built lazily on first search.
+let breedEdgesTable: (BreedEdge[] | null)[] | null = null
 
 function ensureBreedTable(): void {
-  if (breedOutcomeTable && breedChildIndexTable) return
-  const size = palCount * 2 * palCount
-  const outcomes = new Array<BreedOutcome | null>(size).fill(null)
-  const childIdx = new Int16Array(size).fill(-1)
+  if (breedEdgesTable) return
+  const size = palCount * palCount
+  const table = new Array<BreedEdge[] | null>(size).fill(null)
 
   for (let aIdx = 0; aIdx < palCount; aIdx++) {
-    const aId = palIds[aIdx]!
-    for (let gIdx = 0; gIdx < 2; gIdx++) {
-      const genderA = genderAt(gIdx)
-      const genderB = genderAt(1 - gIdx)
-      const base = (aIdx * 2 + gIdx) * palCount
-      for (let bIdx = 0; bIdx < palCount; bIdx++) {
-        const outcome = breedChild(aId, palIds[bIdx]!, genderA, genderB)
-        if (outcome) {
-          outcomes[base + bIdx] = outcome
-          childIdx[base + bIdx] = palIndexById.get(outcome.child)!
-        }
-      }
+    for (let bIdx = aIdx; bIdx < palCount; bIdx++) {
+      const outcomes = breedOutcomesForPair(palIds[aIdx]!, palIds[bIdx]!)
+      if (outcomes.length === 0) continue
+      const edges: BreedEdge[] = outcomes.map((outcome) => {
+        const childIdx = palIndexById.get(outcome.child)
+        if (childIdx === undefined) throw new Error(`Unknown pal id: ${outcome.child}`)
+        return { outcome, childIdx }
+      })
+      table[aIdx * palCount + bIdx] = edges
+      table[bIdx * palCount + aIdx] = edges
     }
   }
 
-  breedOutcomeTable = outcomes
-  breedChildIndexTable = childIdx
-}
-
-function genderIndex(gender: Gender): 0 | 1 {
-  return gender === 'Male' ? 0 : 1
-}
-
-function genderAt(index: number): Gender {
-  return index === 0 ? 'Male' : 'Female'
+  breedEdgesTable = table
 }
 
 function normalizeOwned(owned: OwnedInput[]): NormalizedOwned[] {
@@ -307,18 +313,31 @@ function summarizePlan(root: PlanNode): {
   missing: MissingPal[]
   missingPals: PalId[]
   breedingSteps: number
+  breedingDepth: number
 } {
   const seen = new Set<PlanNode>()
+  const depthMemo = new Map<PlanNode, number>()
   const missing: MissingPal[] = []
   let breedingSteps = 0
 
+  function depthOf(node: PlanNode): number {
+    const cached = depthMemo.get(node)
+    if (cached !== undefined) return cached
+    let depth = 0
+    if (node.source === 'breed' && node.parents) {
+      depth = 1 + Math.max(depthOf(node.parents[0]), depthOf(node.parents[1]))
+    }
+    depthMemo.set(node, depth)
+    return depth
+  }
+
   function walk(node: PlanNode): void {
+    depthOf(node)
     if (seen.has(node)) return
     seen.add(node)
     if (node.source === 'wild' && node.spawn) {
       missing.push({
         pal: node.pal,
-        gender: node.gender,
         spawn: node.spawn,
         cost: node.cost,
         ...(node.levelUpTo !== undefined ? { levelUpTo: node.levelUpTo } : {}),
@@ -333,13 +352,12 @@ function summarizePlan(root: PlanNode): {
   }
 
   walk(root)
-  missing.sort(
-    (a, b) => a.pal.localeCompare(b.pal) || a.gender.localeCompare(b.gender),
-  )
+  missing.sort((a, b) => a.pal.localeCompare(b.pal))
   return {
     missing,
     missingPals: [...new Set(missing.map((m) => m.pal))].sort(),
     breedingSteps,
+    breedingDepth: depthOf(root),
   }
 }
 
@@ -352,6 +370,7 @@ function notFoundResult(target: PalId): BaseSearchResult {
     missing: [],
     missingPals: [],
     breedingSteps: 0,
+    breedingDepth: 0,
   }
 }
 
@@ -363,6 +382,8 @@ function resultFromPlan(target: PalId, cost: number, plan: PlanNode): BaseSearch
 /**
  * Q1/Q2: find the cheapest breeding plan to reach `target`.
  * `allowWild` defaults to true (Q2); use searchFromOwned for Q1 (owned only).
+ * Pal gender is abstracted away here; only the two gender-gated unique combos
+ * expose required parent genders in their recipe step.
  */
 export function searchObtain(
   target: PalId,
@@ -371,93 +392,94 @@ export function searchObtain(
 ): BaseSearchResult {
   const targetIdx = validateTarget(target)
   const owned = normalizeOwned(ownedInput)
-  const targetGenderIdx =
-    options.targetGender !== undefined ? genderIndex(options.targetGender) : null
-
+  const objective = options.objective ?? 'cost'
+  const byDepth = objective === 'depth'
   const stepCost = options.stepCost ?? 1
   ensureBreedTable()
-  const breedTable = breedOutcomeTable!
-  const childTable = breedChildIndexTable!
-  const n = pals.length * 2
-  const dist = new Array<number>(n).fill(Infinity)
+  const edgesTable = breedEdgesTable!
+  const n = pals.length
+  const costs = new Array<number>(n).fill(Infinity)
+  const depths = new Array<number>(n).fill(Infinity)
   const finalized = new Uint8Array(n)
+  const finalizedList: number[] = []
   const parents = new Array<BreedParent | null>(n).fill(null)
   const sources = new Array<BaseSource | null>(n).fill(null)
-  const heap = new MinHeap()
+  const heap = new MinHeap(byDepth ? depthLess : costLess)
+
+  function isBetter(key: number, depthVal: number, costVal: number): boolean {
+    const oldCost = costs[key]!
+    if (oldCost === Infinity) return true
+    if (byDepth) {
+      return (
+        depthVal < depths[key]! ||
+        (depthVal === depths[key]! && costVal < oldCost)
+      )
+    }
+    return (
+      costVal < oldCost ||
+      (costVal === oldCost && depthVal < depths[key]!)
+    )
+  }
 
   function relaxBase(key: number, cost: number, source: BaseSource): void {
-    if (cost >= dist[key]!) return
-    dist[key] = cost
+    if (!isBetter(key, 0, cost)) return
+    costs[key] = cost
+    depths[key] = 0
     sources[key] = source
     parents[key] = null
-    heap.push({ key, cost })
+    heap.push({ key, cost, depth: 0 })
   }
 
   for (const item of owned) {
     const palIdx = palIndexById.get(item.id)!
-    const genders: Gender[] = item.gender ? [item.gender] : ['Male', 'Female']
-    for (const gender of genders) {
-      relaxBase(palIdx * 2 + genderIndex(gender), 0, { type: 'owned' })
-    }
+    relaxBase(palIdx, 0, { type: 'owned' })
   }
 
   if (options.allowWild !== false) {
     const wild = computeWildSources(options, targetIdx)
     for (const [palIdx, { spawn, cost }] of wild) {
-      for (const gender of ['Male', 'Female'] as const) {
-        relaxBase(palIdx * 2 + genderIndex(gender), cost, { type: 'wild', spawn })
-      }
+      relaxBase(palIdx, cost, { type: 'wild', spawn })
     }
   }
 
-  const isGoal = (key: number): boolean => {
-    const gIdx = key % 2
-    const palIdx = (key - gIdx) / 2
-    return palIdx === targetIdx && (targetGenderIdx === null || gIdx === targetGenderIdx)
-  }
-
-  const finalizedByGender: [number[], number[]] = [[], []]
   let goalKey = -1
 
   while (heap.size > 0) {
     const entry = heap.pop()!
     const key = entry.key
-    const cost = entry.cost
-    if (finalized[key] || cost > dist[key]!) continue
+    if (finalized[key]) continue
+    if (
+      entry.cost !== costs[key] ||
+      entry.depth !== depths[key]
+    ) {
+      continue
+    }
     finalized[key] = 1
-    if (isGoal(key)) {
+    if (key === targetIdx) {
       goalKey = key
       break
     }
 
-    const gIdx = key % 2
-    const palIdx = (key - gIdx) / 2
-    const opp = 1 - gIdx
-    const others = finalizedByGender[opp]!
-    const base = key * palCount
-
-    for (const otherKey of others) {
+    for (const otherKey of finalizedList) {
       if (options.bannedEdges?.has(breedEdgeKey(key, otherKey))) continue
-      const otherPalIdx = (otherKey - opp) / 2
-      const pairIndex = base + otherPalIdx
-      const outcome = breedTable[pairIndex]
-      if (!outcome) continue
-      const childPalIdx = childTable[pairIndex]!
-      const cand = combineCost(cost, dist[otherKey]!, options, stepCost)
+      const edges = edgesTable[key * palCount + otherKey]
+      if (!edges) continue
+      const candDepth = Math.max(depths[key]!, depths[otherKey]!) + 1
+      const candCost = combineCost(costs[key]!, costs[otherKey]!, options, stepCost)
 
-      for (const cgIdx of possibleGenderIndices[childPalIdx]!) {
-        const childKey = childPalIdx * 2 + cgIdx
+      for (const edge of edges) {
+        const childKey = edge.childIdx
         if (finalized[childKey]) continue
-        if (cand < dist[childKey]!) {
-          dist[childKey] = cand
-          sources[childKey] = null
-          parents[childKey] = { a: key, b: otherKey, outcome }
-          heap.push({ key: childKey, cost: cand })
-        }
+        if (!isBetter(childKey, candDepth, candCost)) continue
+        costs[childKey] = candCost
+        depths[childKey] = candDepth
+        sources[childKey] = null
+        parents[childKey] = { a: key, b: otherKey, outcome: edge.outcome }
+        heap.push({ key: childKey, cost: candCost, depth: candDepth })
       }
     }
 
-    finalizedByGender[gIdx]!.push(key)
+    finalizedList.push(key)
   }
 
   if (goalKey < 0) return notFoundResult(target)
@@ -466,18 +488,14 @@ export function searchObtain(
   function buildPlan(key: number): PlanNode {
     const existing = memo.get(key)
     if (existing) return existing
-    const gIdx = key % 2
-    const palIdx = (key - gIdx) / 2
-    const pal = palIds[palIdx]!
-    const gender = genderAt(gIdx)
+    const pal = palIds[key]!
     const parent = parents[key]
     let node: PlanNode
     if (parent) {
       node = {
         pal,
-        gender,
         source: 'breed',
-        cost: dist[key]!,
+        cost: costs[key]!,
         combo: parent.outcome,
         parents: [buildPlan(parent.a), buildPlan(parent.b)],
       }
@@ -485,15 +503,15 @@ export function searchObtain(
       const source = sources[key]!
       node =
         source.type === 'owned'
-          ? { pal, gender, source: 'owned', cost: dist[key]! }
-          : { pal, gender, source: 'wild', cost: dist[key]!, spawn: source.spawn }
+          ? { pal, source: 'owned', cost: costs[key]! }
+          : { pal, source: 'wild', cost: costs[key]!, spawn: source.spawn }
     }
     memo.set(key, node)
     return node
   }
 
   const plan = buildPlan(goalKey)
-  return resultFromPlan(target, dist[goalKey]!, plan)
+  return resultFromPlan(target, costs[goalKey]!, plan)
 }
 
 /** Q1: reach target using only what the player already owns. */
@@ -516,8 +534,8 @@ export function searchWithWild(
 
 /**
  * Q3 (passives): get all `wanted` passives onto `target`.
- * State is (species, gender, bitmask of wanted passives). Wild Pals can carry
- * one rollable wanted passive (plus their innate ones); breeding unions masks.
+ * State is (species, bitmask of wanted passives). Wild Pals can carry one
+ * rollable wanted passive (plus their innate ones); breeding unions masks.
  */
 export function searchPassive(
   target: PalId,
@@ -534,30 +552,25 @@ export function searchPassive(
   const wantedIndex = new Map<PassiveId, number>(wanted.map((id, i) => [id, i]))
   const rollable = wanted.map((id) => passivesById.get(id)!.rollable)
   const includeInnate = options.includeInnatePassives ?? true
-  const targetGenderIdx =
-    options.targetGender !== undefined ? genderIndex(options.targetGender) : null
 
   const maskCount = 1 << wanted.length
   const fullMask = maskCount - 1
   const stepCost = options.stepCost ?? 1
   ensureBreedTable()
-  const breedTable = breedOutcomeTable!
-  const childTable = breedChildIndexTable!
-  const stateKey = (palIdx: number, gIdx: number, mask: number): number =>
-    (palIdx * 2 + gIdx) * maskCount + mask
-  const decode = (key: number): { palIdx: number; gIdx: number; mask: number } => {
+  const edgesTable = breedEdgesTable!
+  const stateKey = (palIdx: number, mask: number): number => palIdx * maskCount + mask
+  const decode = (key: number): { palIdx: number; mask: number } => {
     const mask = key % maskCount
-    const pairIdx = (key - mask) / maskCount
-    const gIdx = pairIdx % 2
-    const palIdx = (pairIdx - gIdx) / 2
-    return { palIdx, gIdx, mask }
+    const palIdx = (key - mask) / maskCount
+    return { palIdx, mask }
   }
   const maskToPassives = (mask: number): PassiveId[] =>
     wanted.filter((_, i) => (mask & (1 << i)) !== 0)
 
-  const n = pals.length * 2 * maskCount
+  const n = pals.length * maskCount
   const dist = new Array<number>(n).fill(Infinity)
   const finalized = new Uint8Array(n)
+  const finalizedList: number[] = []
   const parents = new Array<BreedParent | null>(n).fill(null)
   const sources = new Array<BaseSource | null>(n).fill(null)
   const heap = new MinHeap()
@@ -567,7 +580,15 @@ export function searchPassive(
     dist[key] = cost
     sources[key] = source
     parents[key] = null
-    heap.push({ key, cost })
+    heap.push({ key, cost, depth: 0 })
+  }
+
+  function relaxBreed(key: number, cost: number, parent: BreedParent): void {
+    if (cost >= dist[key]!) return
+    dist[key] = cost
+    sources[key] = null
+    parents[key] = parent
+    heap.push({ key, cost, depth: 0 })
   }
 
   for (const item of owned) {
@@ -577,10 +598,7 @@ export function searchPassive(
       const bit = wantedIndex.get(passiveId)
       if (bit !== undefined) mask |= 1 << bit
     }
-    const genders: Gender[] = item.gender ? [item.gender] : ['Male', 'Female']
-    for (const gender of genders) {
-      relaxBase(stateKey(palIdx, genderIndex(gender), mask), 0, { type: 'owned' })
-    }
+    relaxBase(stateKey(palIdx, mask), 0, { type: 'owned' })
   }
 
   if (options.allowWild !== false) {
@@ -594,31 +612,22 @@ export function searchPassive(
           if (bit !== undefined) innateMask |= 1 << bit
         }
       }
-      const genders = possibleChildGenders(pal)
-      for (const gender of genders) {
-        const gIdx = genderIndex(gender)
-        relaxBase(stateKey(palIdx, gIdx, innateMask), cost, { type: 'wild', spawn })
-        for (let i = 0; i < wanted.length; i++) {
-          if (!rollable[i] || (innateMask & (1 << i)) !== 0) continue
-          relaxBase(stateKey(palIdx, gIdx, innateMask | (1 << i)), cost, {
-            type: 'wild',
-            spawn,
-          })
-        }
+      relaxBase(stateKey(palIdx, innateMask), cost, { type: 'wild', spawn })
+      for (let i = 0; i < wanted.length; i++) {
+        if (!rollable[i] || (innateMask & (1 << i)) !== 0) continue
+        relaxBase(stateKey(palIdx, innateMask | (1 << i)), cost, {
+          type: 'wild',
+          spawn,
+        })
       }
     }
   }
 
   const isGoal = (key: number): boolean => {
-    const { palIdx, gIdx, mask } = decode(key)
-    return (
-      palIdx === targetIdx &&
-      mask === fullMask &&
-      (targetGenderIdx === null || gIdx === targetGenderIdx)
-    )
+    const { palIdx, mask } = decode(key)
+    return palIdx === targetIdx && mask === fullMask
   }
 
-  const finalizedByGender: [number[], number[]] = [[], []]
   let goalKey = -1
 
   while (heap.size > 0) {
@@ -632,33 +641,26 @@ export function searchPassive(
       break
     }
 
-    const { palIdx, gIdx, mask } = decode(key)
-    const opp = 1 - gIdx
-    const others = finalizedByGender[opp]!
-    const base = (palIdx * 2 + gIdx) * palCount
-
-    for (const otherKey of others) {
+    const { palIdx, mask } = decode(key)
+    for (const otherKey of finalizedList) {
       const other = decode(otherKey)
-      const pairIndex = base + other.palIdx
-      const outcome = breedTable[pairIndex]
-      if (!outcome) continue
-      const childPalIdx = childTable[pairIndex]!
+      const edges = edgesTable[palIdx * palCount + other.palIdx]
+      if (!edges) continue
       const newMask = mask | other.mask
       const cand = combineCost(cost, dist[otherKey]!, options, stepCost)
 
-      for (const cgIdx of possibleGenderIndices[childPalIdx]!) {
-        const childKey = stateKey(childPalIdx, cgIdx, newMask)
+      for (const edge of edges) {
+        const childKey = stateKey(edge.childIdx, newMask)
         if (finalized[childKey]) continue
-        if (cand < dist[childKey]!) {
-          dist[childKey] = cand
-          sources[childKey] = null
-          parents[childKey] = { a: key, b: otherKey, outcome }
-          heap.push({ key: childKey, cost: cand })
-        }
+        relaxBreed(childKey, cand, {
+          a: key,
+          b: otherKey,
+          outcome: edge.outcome,
+        })
       }
     }
 
-    finalizedByGender[gIdx]!.push(key)
+    finalizedList.push(key)
   }
 
   if (goalKey < 0) {
@@ -669,15 +671,13 @@ export function searchPassive(
   function buildPlan(key: number): PlanNode {
     const existing = memo.get(key)
     if (existing) return existing
-    const { palIdx, gIdx, mask } = decode(key)
+    const { palIdx, mask } = decode(key)
     const pal = palIds[palIdx]!
-    const gender = genderAt(gIdx)
     const parent = parents[key]
     let node: PlanNode
     if (parent) {
       node = {
         pal,
-        gender,
         source: 'breed',
         cost: dist[key]!,
         combo: parent.outcome,
@@ -688,7 +688,6 @@ export function searchPassive(
       const source = sources[key]!
       node = {
         pal,
-        gender,
         source: source.type === 'owned' ? 'owned' : 'wild',
         cost: dist[key]!,
         ...(source.type === 'wild' ? { spawn: source.spawn } : {}),
@@ -724,26 +723,21 @@ export function searchActiveSkill(
   if (!skillInfo) throw new Error(`Unknown active skill id: ${skill}`)
   const inheritable = skillInfo.inheritable
   const useEggMoves = options.useEggMoves ?? true
-  const targetGenderIdx =
-    options.targetGender !== undefined ? genderIndex(options.targetGender) : null
 
   const stepCost = options.stepCost ?? 1
   ensureBreedTable()
-  const breedTable = breedOutcomeTable!
-  const childTable = breedChildIndexTable!
-  const stateKey = (palIdx: number, gIdx: number, knows: 0 | 1): number =>
-    (palIdx * 2 + gIdx) * 2 + knows
-  const decode = (key: number): { palIdx: number; gIdx: number; knows: 0 | 1 } => {
+  const edgesTable = breedEdgesTable!
+  const stateKey = (palIdx: number, knows: 0 | 1): number => palIdx * 2 + knows
+  const decode = (key: number): { palIdx: number; knows: 0 | 1 } => {
     const knows = (key % 2) as 0 | 1
-    const pairIdx = (key - knows) / 2
-    const gIdx = pairIdx % 2
-    const palIdx = (pairIdx - gIdx) / 2
-    return { palIdx, gIdx, knows }
+    const palIdx = (key - knows) / 2
+    return { palIdx, knows }
   }
 
-  const n = pals.length * 2 * 2
+  const n = pals.length * 2
   const dist = new Array<number>(n).fill(Infinity)
   const finalized = new Uint8Array(n)
+  const finalizedList: number[] = []
   const parents = new Array<BreedParent | null>(n).fill(null)
   const sources = new Array<BaseSource | null>(n).fill(null)
   const baseMeta = new Array<{ levelUpTo?: number; skillSource?: SkillSource } | undefined>(n)
@@ -760,7 +754,7 @@ export function searchActiveSkill(
     sources[key] = source
     parents[key] = null
     baseMeta[key] = meta
-    heap.push({ key, cost })
+    heap.push({ key, cost, depth: 0 })
   }
 
   function relaxBreed(key: number, cost: number, parent: BreedParent): void {
@@ -769,31 +763,27 @@ export function searchActiveSkill(
     sources[key] = null
     baseMeta[key] = undefined
     parents[key] = parent
-    heap.push({ key, cost })
+    heap.push({ key, cost, depth: 0 })
   }
 
   for (const item of owned) {
     const palIdx = palIndexById.get(item.id)!
     const learnLevel = learnLevelByPal[palIdx]!.get(skill) ?? null
     const alreadyKnown = item.skills?.includes(skill) ?? false
-    const genders: Gender[] = item.gender ? [item.gender] : ['Male', 'Female']
 
-    for (const gender of genders) {
-      const gIdx = genderIndex(gender)
-      if (alreadyKnown) {
-        relaxBase(stateKey(palIdx, gIdx, 1), 0, { type: 'owned' }, { skillSource: 'owned' })
-      } else if (learnLevel !== null && learnLevel <= 1) {
-        relaxBase(stateKey(palIdx, gIdx, 1), 0, { type: 'owned' }, { skillSource: 'level1' })
-      } else {
-        relaxBase(stateKey(palIdx, gIdx, 0), 0, { type: 'owned' }, {})
-        if (learnLevel !== null) {
-          relaxBase(
-            stateKey(palIdx, gIdx, 1),
-            levelCost(0, learnLevel, options),
-            { type: 'owned' },
-            { levelUpTo: learnLevel, skillSource: 'learnset' },
-          )
-        }
+    if (alreadyKnown) {
+      relaxBase(stateKey(palIdx, 1), 0, { type: 'owned' }, { skillSource: 'owned' })
+    } else if (learnLevel !== null && learnLevel <= 1) {
+      relaxBase(stateKey(palIdx, 1), 0, { type: 'owned' }, { skillSource: 'level1' })
+    } else {
+      relaxBase(stateKey(palIdx, 0), 0, { type: 'owned' }, {})
+      if (learnLevel !== null) {
+        relaxBase(
+          stateKey(palIdx, 1),
+          levelCost(0, learnLevel, options),
+          { type: 'owned' },
+          { levelUpTo: learnLevel, skillSource: 'learnset' },
+        )
       }
     }
   }
@@ -801,37 +791,28 @@ export function searchActiveSkill(
   if (options.allowWild !== false) {
     const wild = computeWildSources(options, targetIdx)
     for (const [palIdx, { spawn, cost }] of wild) {
-      const pal = pals[palIdx]!
       const learnLevel = learnLevelByPal[palIdx]!.get(skill) ?? null
-      for (const gender of possibleChildGenders(pal)) {
-        const gIdx = genderIndex(gender)
-        if (learnLevel !== null && learnLevel <= 1) {
-          relaxBase(stateKey(palIdx, gIdx, 1), cost, { type: 'wild', spawn }, { skillSource: 'level1' })
-        } else {
-          relaxBase(stateKey(palIdx, gIdx, 0), cost, { type: 'wild', spawn }, {})
-          if (learnLevel !== null) {
-            relaxBase(
-              stateKey(palIdx, gIdx, 1),
-              levelCost(cost, learnLevel, options),
-              { type: 'wild', spawn },
-              { levelUpTo: learnLevel, skillSource: 'learnset' },
-            )
-          }
+      if (learnLevel !== null && learnLevel <= 1) {
+        relaxBase(stateKey(palIdx, 1), cost, { type: 'wild', spawn }, { skillSource: 'level1' })
+      } else {
+        relaxBase(stateKey(palIdx, 0), cost, { type: 'wild', spawn }, {})
+        if (learnLevel !== null) {
+          relaxBase(
+            stateKey(palIdx, 1),
+            levelCost(cost, learnLevel, options),
+            { type: 'wild', spawn },
+            { levelUpTo: learnLevel, skillSource: 'learnset' },
+          )
         }
       }
     }
   }
 
   const isGoal = (key: number): boolean => {
-    const { palIdx, gIdx, knows } = decode(key)
-    return (
-      palIdx === targetIdx &&
-      knows === 1 &&
-      (targetGenderIdx === null || gIdx === targetGenderIdx)
-    )
+    const { palIdx, knows } = decode(key)
+    return palIdx === targetIdx && knows === 1
   }
 
-  const finalizedByGender: [number[], number[]] = [[], []]
   let goalKey = -1
 
   while (heap.size > 0) {
@@ -845,56 +826,57 @@ export function searchActiveSkill(
       break
     }
 
-    const { palIdx, gIdx, knows } = decode(key)
-    const opp = 1 - gIdx
-    const others = finalizedByGender[opp]!
-    const base = (palIdx * 2 + gIdx) * palCount
-
-    for (const otherKey of others) {
+    const { palIdx, knows } = decode(key)
+    for (const otherKey of finalizedList) {
       const other = decode(otherKey)
-      const pairIndex = base + other.palIdx
-      const outcome = breedTable[pairIndex]
-      if (!outcome) continue
-      const childPalIdx = childTable[pairIndex]!
+      const edges = edgesTable[palIdx * palCount + other.palIdx]
+      if (!edges) continue
       const breedCost = combineCost(cost, dist[otherKey]!, options, stepCost)
-      const learnLevel = learnLevelByPal[childPalIdx]!.get(skill) ?? null
-      const eggMove = useEggMoves && eggMovesByPal[childPalIdx]!.has(skill)
-      const freeSource: SkillSource | null =
-        learnLevel !== null && learnLevel <= 1
-          ? 'level1'
-          : eggMove
-            ? 'eggMove'
-            : null
-      const inherited = inheritable && (knows === 1 || other.knows === 1)
 
-      for (const cgIdx of possibleGenderIndices[childPalIdx]!) {
+      for (const edge of edges) {
+        const childPalIdx = edge.childIdx
+        const learnLevel = learnLevelByPal[childPalIdx]!.get(skill) ?? null
+        const eggMove = useEggMoves && eggMovesByPal[childPalIdx]!.has(skill)
+        const freeSource: SkillSource | null =
+          learnLevel !== null && learnLevel <= 1
+            ? 'level1'
+            : eggMove
+              ? 'eggMove'
+              : null
+        const inherited = inheritable && (knows === 1 || other.knows === 1)
+
         if (inherited || freeSource) {
           const skillSource: SkillSource = inherited ? 'inherited' : freeSource!
-          const childKey = stateKey(childPalIdx, cgIdx, 1)
+          const childKey = stateKey(childPalIdx, 1)
+          if (finalized[childKey]) continue
           relaxBreed(childKey, breedCost, {
             a: key,
             b: otherKey,
-            outcome,
+            outcome: edge.outcome,
             skillSource,
           })
         } else {
-          const falseKey = stateKey(childPalIdx, cgIdx, 0)
-          relaxBreed(falseKey, breedCost, { a: key, b: otherKey, outcome })
+          const falseKey = stateKey(childPalIdx, 0)
+          if (!finalized[falseKey]) {
+            relaxBreed(falseKey, breedCost, { a: key, b: otherKey, outcome: edge.outcome })
+          }
           if (learnLevel !== null) {
-            const trueKey = stateKey(childPalIdx, cgIdx, 1)
-            relaxBreed(trueKey, levelCost(breedCost, learnLevel, options), {
-              a: key,
-              b: otherKey,
-              outcome,
-              levelUpTo: learnLevel,
-              skillSource: 'learnset',
-            })
+            const trueKey = stateKey(childPalIdx, 1)
+            if (!finalized[trueKey]) {
+              relaxBreed(trueKey, levelCost(breedCost, learnLevel, options), {
+                a: key,
+                b: otherKey,
+                outcome: edge.outcome,
+                levelUpTo: learnLevel,
+                skillSource: 'learnset',
+              })
+            }
           }
         }
       }
     }
 
-    finalizedByGender[gIdx]!.push(key)
+    finalizedList.push(key)
   }
 
   if (goalKey < 0) {
@@ -905,15 +887,13 @@ export function searchActiveSkill(
   function buildPlan(key: number): PlanNode {
     const existing = memo.get(key)
     if (existing) return existing
-    const { palIdx, gIdx } = decode(key)
+    const { palIdx } = decode(key)
     const pal = palIds[palIdx]!
-    const gender = genderAt(gIdx)
     const parent = parents[key]
     let node: PlanNode
     if (parent) {
       node = {
         pal,
-        gender,
         source: 'breed',
         cost: dist[key]!,
         combo: parent.outcome,
@@ -926,7 +906,6 @@ export function searchActiveSkill(
       const meta = baseMeta[key]
       node = {
         pal,
-        gender,
         source: source.type === 'owned' ? 'owned' : 'wild',
         cost: dist[key]!,
         ...(source.type === 'wild' ? { spawn: source.spawn } : {}),
