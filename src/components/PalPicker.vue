@@ -1,9 +1,18 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Check, ChevronDown, Search } from '@lucide/vue'
 import PalAvatar from './PalAvatar.vue'
-import { palName, paldeckLabel, primaryElementStyle, sortPals } from '@/lib/pal-display'
+import {
+  elementLabel,
+  palName,
+  paldeckLabel,
+  primaryElementStyle,
+  sortPals,
+} from '@/lib/pal-display'
 import type { Pal } from '@/lib/types'
+
+const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{
@@ -39,9 +48,15 @@ const filtered = computed(() => {
     if (excluded.value.has(pal.id)) return false
     if (!q) return true
     const name = palName(pal).toLowerCase()
+    const englishName = (pal.name === 'en_text' ? pal.id : pal.name).toLowerCase()
     const id = pal.id.toLowerCase()
     const number = pal.paldeck ? String(pal.paldeck.number) : ''
-    return name.includes(q) || id.includes(q) || (number && (number === q || `#${number}`.includes(q)))
+    return (
+      name.includes(q) ||
+      englishName.includes(q) ||
+      id.includes(q) ||
+      (number && (number === q || `#${number}`.includes(q)))
+    )
   })
 })
 
@@ -90,7 +105,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
             <span class="text-border">·</span>
             <span class="inline-flex items-center gap-1">
               <span :class="['size-1.5 rounded-full', primaryElementStyle(selected).dot]"></span>
-              {{ primaryElementStyle(selected).label }}
+              {{ elementLabel(selected.elements[0]) }}
             </span>
           </span>
         </span>
@@ -153,7 +168,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
                 <span class="text-border">·</span>
                 <span class="inline-flex items-center gap-1">
                   <span :class="['size-1.5 rounded-full', primaryElementStyle(pal).dot]"></span>
-                  {{ primaryElementStyle(pal).label }}
+                  {{ elementLabel(pal.elements[0]) }}
                 </span>
               </span>
             </span>
@@ -161,13 +176,13 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
           </button>
 
           <p v-if="visible.length === 0" class="px-3 py-6 text-center text-sm text-muted-foreground">
-            No Pals match “{{ query }}”.
+            {{ t('palPicker.noMatch', { query }) }}
           </p>
           <p
             v-else-if="filtered.length > visible.length"
             class="px-3 pt-2 pb-1 text-center text-[11px] text-muted-foreground"
           >
-            Showing {{ visible.length }} of {{ filtered.length }} Pals — keep typing to narrow it down.
+            {{ t('palPicker.showing', { visible: visible.length, total: filtered.length }, filtered.length) }}
           </p>
         </div>
       </div>

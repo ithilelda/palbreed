@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import {
   ArrowRight,
   CheckCircle2,
@@ -13,10 +14,13 @@ import {
 } from '@lucide/vue'
 import PalAvatar from './PalAvatar.vue'
 import { Button } from '@/components/ui/button'
-import { palsById, regionsById } from '@/lib/data'
+import { regionDisplayName } from '@/i18n'
+import { palsById } from '@/lib/data'
 import { palName } from '@/lib/pal-display'
 import type { Pathway } from '@/lib/pathways'
 import type { Pal, PalId } from '@/lib/types'
+
+const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{
@@ -36,12 +40,12 @@ function pal(id: PalId): Pal {
   return found
 }
 
-function genderGlyph(gender: 'Male' | 'Female'): string {
-  return gender === 'Male' ? '♂' : '♀'
+function regionName(id: string): string {
+  return regionDisplayName(id)
 }
 
-function regionName(id: string): string {
-  return regionsById.get(id)?.name ?? id
+function genderLabel(gender: 'Male' | 'Female'): string {
+  return t(`gender.${gender}`)
 }
 
 const directWildCatch = computed(
@@ -71,7 +75,7 @@ const directWildCatch = computed(
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
           <h3 class="text-base font-extrabold tracking-tight text-foreground">
-            Route {{ pathway.rank }}
+            {{ t('pathway.route', { rank: pathway.rank }) }}
           </h3>
           <span
             v-if="pathway.rank === 1"
@@ -84,16 +88,18 @@ const directWildCatch = computed(
             v-if="pathway.cost === 0"
             class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700"
           >
-            Already owned
+            {{ t('pathway.alreadyOwned') }}
           </span>
         </div>
 
         <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <span class="inline-flex items-center gap-1.5 rounded-lg bg-muted/70 px-2 py-1">
             <Clock class="size-3.5 text-primary/80" />
-            <template v-if="mode === 'wild'">Earliest time {{ pathway.cost }}</template>
+            <template v-if="mode === 'wild'">
+              {{ t('pathway.earliestTime', { time: pathway.cost }) }}
+            </template>
             <template v-else>
-              {{ pathway.cost }} {{ pathway.cost === 1 ? 'generation' : 'generations' }} deep
+              {{ t('pathway.generationsDeep', { count: pathway.cost }, pathway.cost) }}
             </template>
           </span>
           <span
@@ -101,63 +107,68 @@ const directWildCatch = computed(
             class="inline-flex items-center gap-1.5 rounded-lg bg-muted/70 px-2 py-1"
           >
             <Dna class="size-3.5 text-primary/80" />
-            {{ pathway.depth }} {{ pathway.depth === 1 ? 'generation' : 'generations' }} deep
+            {{ t('pathway.generationsDeep', { count: pathway.depth }, pathway.depth) }}
           </span>
           <span class="inline-flex items-center gap-1.5 rounded-lg bg-muted/70 px-2 py-1">
             <GitBranch class="size-3.5 text-primary/80" />
-            {{ pathway.steps }} {{ pathway.steps === 1 ? 'breed' : 'breeds' }}
+            {{ t('pathway.breeds', { count: pathway.steps }, pathway.steps) }}
           </span>
           <span
             v-if="pathway.ownedUsed.length > 0"
             class="inline-flex items-center gap-1.5 rounded-lg bg-muted/70 px-2 py-1"
           >
             <PawPrint class="size-3.5 text-primary/80" />
-            {{ pathway.ownedUsed.length }} owned
-            {{ pathway.ownedUsed.length === 1 ? 'Pal' : 'Pals' }}
+            {{ t('pathway.owned', { count: pathway.ownedUsed.length }, pathway.ownedUsed.length) }}
           </span>
         </div>
 
         <div
           v-if="pathway.wildCatches.length > 0"
-          class="mt-2.5 flex flex-wrap items-center gap-1.5"
+          class="mt-2.5 space-y-1.5"
         >
-          <span
-            class="inline-flex items-center gap-1 text-[10px] font-bold tracking-wider text-primary/80 uppercase"
+          <div
+            class="flex items-center gap-1 text-[10px] font-bold tracking-wider text-primary/80 uppercase"
           >
             <MapPin class="size-3" />
-            Catch
-          </span>
-          <span
-            v-for="catchItem in pathway.wildCatches"
-            :key="catchItem.pal"
-            class="inline-flex items-center gap-1 rounded-full border border-border/70 bg-background py-0.5 pr-2 pl-1 text-[11px] font-semibold text-foreground shadow-xs"
-            :title="`${palName(pal(catchItem.pal))} · Lv ${catchItem.spawn.levelMin}–${catchItem.spawn.levelMax} · ${regionName(catchItem.spawn.region)} · ${catchItem.spawn.area}${catchItem.spawn.time === 'night' ? ' · night only' : ''}`"
-          >
-            <PalAvatar :pal="pal(catchItem.pal)" size="xs" />
-            {{ palName(pal(catchItem.pal)) }}
-            <span class="rounded-full bg-primary/10 px-1.5 text-[10px] font-extrabold text-primary">
-              Lv {{ catchItem.spawn.levelMin }}
+            {{ t('pathway.catch') }}
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span
+              v-for="catchItem in pathway.wildCatches"
+              :key="catchItem.pal"
+              class="inline-flex items-center gap-1 rounded-full border border-border/70 bg-background py-0.5 pr-2 pl-1 text-[11px] font-semibold text-foreground shadow-xs"
+              :title="t('pathway.catchTooltip', {
+                name: palName(pal(catchItem.pal)),
+                min: catchItem.spawn.levelMin,
+                max: catchItem.spawn.levelMax,
+                region: regionName(catchItem.spawn.region),
+                area: catchItem.spawn.area,
+              }) + (catchItem.spawn.time === 'night' ? ' · ' + t('pathway.nightOnly') : '')"
+            >
+              <PalAvatar :pal="pal(catchItem.pal)" size="xs" />
+              {{ palName(pal(catchItem.pal)) }}
+              <span class="rounded-full bg-primary/10 px-1.5 text-[10px] font-extrabold text-primary">
+                {{ t('common.level', { level: catchItem.spawn.levelMin }) }}
+              </span>
+              <span class="hidden text-[10px] font-medium text-muted-foreground sm:inline">
+                {{ regionName(catchItem.spawn.region) }}
+              </span>
             </span>
-            <span class="hidden text-[10px] font-medium text-muted-foreground sm:inline">
-              {{ regionName(catchItem.spawn.region) }}
-            </span>
-          </span>
+          </div>
         </div>
 
         <p v-if="pathway.cost === 0" class="mt-2.5 text-sm leading-relaxed text-muted-foreground">
-          You already have {{ palName(pal(pathway.plan.pal)) }} in your collection — no breeding
-          needed.
+          {{ t('pathway.ownedBody', { name: palName(pal(pathway.plan.pal)) }) }}
         </p>
         <p
           v-else-if="directWildCatch"
           class="mt-2.5 flex items-start gap-1.5 text-xs leading-relaxed text-muted-foreground"
         >
           <CheckCircle2 class="mt-0.5 size-3.5 shrink-0 text-emerald-600" />
-          No breeding needed — catch {{ palName(pal(pathway.plan.pal)) }} in the wild.
+          {{ t('pathway.directCatch', { name: palName(pal(pathway.plan.pal)) }) }}
         </p>
         <p v-else class="mt-2.5 text-xs leading-relaxed text-muted-foreground">
-          Uses {{ pathway.uniqueSteps }} special {{ pathway.uniqueSteps === 1 ? 'recipe' : 'recipes' }}
-          and {{ pathway.formulaSteps }} rank-formula {{ pathway.formulaSteps === 1 ? 'match' : 'matches' }}.
+          {{ t('pathway.uses', { unique: pathway.uniqueSteps, formula: pathway.formulaSteps }) }}
         </p>
       </div>
 
@@ -169,8 +180,10 @@ const directWildCatch = computed(
         :aria-expanded="open"
         @click="open = !open"
       >
-        <span class="hidden sm:inline">{{ open ? 'Hide' : 'View' }} steps</span>
-        <span class="sm:hidden">{{ open ? 'Hide' : 'Steps' }}</span>
+        <span class="hidden sm:inline">
+          {{ t(open ? 'pathway.hide' : 'pathway.view') }} {{ t('pathway.steps') }}
+        </span>
+        <span class="sm:hidden">{{ open ? t('pathway.hide') : t('pathway.steps') }}</span>
         <ChevronDown
           :class="['size-3.5 transition-transform duration-200', open ? 'rotate-180' : '']"
         />
@@ -191,7 +204,7 @@ const directWildCatch = computed(
       >
         <div v-if="pathway.ownedUsed.length > 0" class="flex flex-wrap items-center gap-2">
           <span class="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
-            Start with
+            {{ t('pathway.startWith') }}
           </span>
           <span
             v-for="id in pathway.ownedUsed"
@@ -205,13 +218,13 @@ const directWildCatch = computed(
 
         <div class="mt-3 flex items-center justify-between gap-3">
           <p class="text-xs text-muted-foreground">
-            Follow these {{ pathway.recipe.length }} steps from top to bottom.
+            {{ t('pathway.followSteps', { count: pathway.recipe.length }, pathway.recipe.length) }}
           </p>
           <span
             v-if="pathway.recipe.length > 6"
             class="shrink-0 text-[11px] font-medium text-muted-foreground"
           >
-            Scroll to see all
+            {{ t('pathway.scrollAll') }}
           </span>
         </div>
 
@@ -253,9 +266,12 @@ const directWildCatch = computed(
             <span
               v-if="step.genders"
               class="ml-auto inline-flex items-center gap-1 rounded-full border border-pink-200 bg-pink-50 px-2 py-0.5 text-[10px] font-bold text-pink-700"
-              :title="`Only works when the first parent is ${step.genders[0]} and the second is ${step.genders[1]}`"
+              :title="t('pathway.genderTitle', {
+                first: genderLabel(step.genders[0]),
+                second: genderLabel(step.genders[1]),
+              })"
             >
-              {{ genderGlyph(step.genders[0]) }} + {{ genderGlyph(step.genders[1]) }} only
+              {{ t('pathway.genderOnly') }}
             </span>
             <span
               v-if="step.kind === 'unique'"
@@ -264,7 +280,7 @@ const directWildCatch = computed(
                 step.genders ? '' : 'ml-auto',
               ]"
             >
-              Special recipe
+              {{ t('pathway.specialRecipe') }}
             </span>
           </li>
         </ol>

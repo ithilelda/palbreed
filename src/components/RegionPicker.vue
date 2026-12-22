@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Check, ChevronDown, MapPin, X } from '@lucide/vue'
+import { regionDisplayName } from '@/i18n'
 import type { Region } from '@/lib/types'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   modelValue: string[]
@@ -22,7 +26,7 @@ const selectedRegions = computed(() => props.regions.filter((region) => selected
 function regionRange(region: Region): string {
   const lo = region.levelMin ?? 1
   const hi = region.levelMax ?? lo
-  return lo === hi ? `Lv ${lo}` : `Lv ${lo}–${hi}`
+  return lo === hi ? t('common.level', { level: lo }) : t('common.levelRange', { min: lo, max: hi })
 }
 
 function effectiveRange(region: Region): { lo: number; hi: number } | null {
@@ -97,15 +101,15 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
           >
             {{
               selectedRegions.length > 0
-                ? `${selectedRegions.length} ${selectedRegions.length === 1 ? 'region' : 'regions'} selected`
-                : 'Pick regions you can access'
+                ? t('regions.selected', { count: selectedRegions.length }, selectedRegions.length)
+                : t('regions.pickPrompt')
             }}
           </span>
           <span class="mt-0.5 block text-xs text-muted-foreground">
             {{
               selectedRegions.length > 0
-                ? 'Click to add or remove regions'
-                : 'Wild catches only happen inside these regions'
+                ? t('regions.clickHint')
+                : t('regions.wildOnly')
             }}
           </span>
         </span>
@@ -131,7 +135,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
         >
           <div class="flex items-center justify-between gap-2 border-b border-border/70 px-3 py-2">
             <span class="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
-              Accessible regions
+              {{ t('regions.accessible') }}
             </span>
             <div class="flex items-center gap-1">
               <button
@@ -139,14 +143,14 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
                 class="rounded-lg px-2 py-1 text-[11px] font-bold text-primary transition-colors hover:bg-primary/8"
                 @click="selectAll"
               >
-                All
+                {{ t('regions.all') }}
               </button>
               <button
                 type="button"
                 class="rounded-lg px-2 py-1 text-[11px] font-bold text-muted-foreground transition-colors hover:bg-muted"
                 @click="clear"
               >
-                Clear
+                {{ t('regions.clear') }}
               </button>
             </div>
           </div>
@@ -173,11 +177,11 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
               </span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-sm font-semibold text-foreground">
-                  {{ region.name }}
+                  {{ regionDisplayName(region.id) }}
                 </span>
                 <span class="mt-0.5 block text-[11px] text-muted-foreground">
-                  {{ regionRange(region) }} · {{ region.palCount }}
-                  {{ region.palCount === 1 ? 'Pal' : 'Pals' }}
+                  {{ regionRange(region) }} ·
+                  {{ t('common.pal', { count: region.palCount }, region.palCount) }}
                 </span>
               </span>
             </button>
@@ -193,25 +197,30 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
         class="inline-flex items-center gap-1 rounded-full border border-border/80 bg-background py-0.5 pr-1 pl-2 text-[11px] font-semibold text-foreground shadow-xs"
       >
         <MapPin class="size-3 text-primary/75" />
-        {{ region.name }}
+        {{ regionDisplayName(region.id) }}
         <span
           v-if="effectiveRange(region)"
           class="rounded-full bg-muted px-1.5 text-[10px] font-bold text-muted-foreground"
-          :title="`Region base range: ${regionRange(region)}`"
+          :title="t('regions.baseRange', { range: regionRange(region) })"
         >
-          Lv {{ effectiveRange(region)!.lo }}–{{ effectiveRange(region)!.hi }}
+          {{
+            t('common.levelRange', {
+              min: effectiveRange(region)!.lo,
+              max: effectiveRange(region)!.hi,
+            })
+          }}
         </span>
         <span
           v-else
           class="rounded-full bg-amber-100 px-1.5 text-[10px] font-bold text-amber-800"
-          :title="`All spawns in this region start above your Lv ${levelCap} cap`"
+          :title="t('regions.aboveCapTitle', { cap: levelCap })"
         >
-          above cap
+          {{ t('regions.aboveCap') }}
         </span>
         <button
           type="button"
           class="flex size-4 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-          :aria-label="`Remove ${region.name}`"
+          :aria-label="t('regions.remove', { name: regionDisplayName(region.id) })"
           @click="remove(region.id)"
         >
           <X class="size-3" />

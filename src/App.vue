@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { Dna, Egg, MapPin, Sparkles } from '@lucide/vue'
+import LanguageMenu from '@/components/LanguageMenu.vue'
 
 const route = useRoute()
+const { t } = useI18n()
 </script>
 
 <template>
@@ -23,48 +26,51 @@ const route = useRoute()
             <span
               class="mt-0.5 block text-[10px] font-bold tracking-[0.16em] text-muted-foreground uppercase"
             >
-              Breeding planner
+              {{ t('app.tagline') }}
             </span>
           </span>
         </RouterLink>
 
-        <nav
-          class="flex items-center gap-1 rounded-full border border-border/70 bg-card/70 p-1 shadow-xs"
-          aria-label="Planner sections"
-        >
-          <RouterLink
-            to="/"
-            :class="[
-              'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-bold transition-colors sm:px-3',
-              route.name === 'from-owned'
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-            ]"
+        <div class="flex items-center gap-2">
+          <nav
+            class="flex items-center gap-1 rounded-full border border-border/70 bg-card/70 p-1 shadow-xs"
+            :aria-label="t('app.navAria')"
           >
-            <Sparkles class="size-3.5" />
-            Q1
-            <span class="hidden sm:inline">· From my Pals</span>
-          </RouterLink>
-          <RouterLink
-            to="/with-wild"
-            :class="[
-              'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-bold transition-colors sm:px-3',
-              route.name === 'with-wild'
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-            ]"
-          >
-            <MapPin class="size-3.5" />
-            Q2
-            <span class="hidden md:inline">· Missing Pals</span>
-          </RouterLink>
-          <span
-            class="hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-muted-foreground/55 lg:inline-flex"
-            title="Coming later"
-          >
-            Q3 · Skills
-          </span>
-        </nav>
+            <RouterLink
+              to="/"
+              :class="[
+                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-bold transition-colors sm:px-3',
+                route.name === 'from-owned'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+              ]"
+            >
+              <Sparkles class="size-3.5" />
+              {{ t('app.navQ1') }}
+              <span class="hidden sm:inline">{{ t('app.navQ1Label') }}</span>
+            </RouterLink>
+            <RouterLink
+              to="/with-wild"
+              :class="[
+                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-bold transition-colors sm:px-3',
+                route.name === 'with-wild'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+              ]"
+            >
+              <MapPin class="size-3.5" />
+              {{ t('app.navQ2') }}
+              <span class="hidden md:inline">{{ t('app.navQ2Label') }}</span>
+            </RouterLink>
+            <span
+              class="hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-muted-foreground/55 lg:inline-flex"
+              :title="t('app.comingLater')"
+            >
+              {{ t('app.navQ3') }}
+            </span>
+          </nav>
+          <LanguageMenu />
+        </div>
       </div>
     </header>
 
@@ -78,9 +84,9 @@ const route = useRoute()
       >
         <p class="inline-flex items-center gap-1.5">
           <Dna class="size-3.5 text-primary/70" />
-          PalBreed · breeding planner preview
+          {{ t('app.footer') }}
         </p>
-        <p>Pal icons are placeholders · Data extracted from Palworld 1.0</p>
+        <p>{{ t('app.footerNote') }}</p>
       </div>
     </footer>
   </div>

@@ -1,3 +1,4 @@
+import i18n, { palDisplayName } from '../i18n'
 import type { Pal } from './types'
 
 export interface ElementStyle {
@@ -72,13 +73,18 @@ const FALLBACK_STYLE: ElementStyle = {
 }
 
 export function palName(pal: Pal): string {
-  return pal.name === 'en_text' ? pal.id : pal.name
+  return palDisplayName(pal.id, pal.name === 'en_text' ? pal.id : pal.name)
 }
 
 export function paldeckLabel(pal: Pal): string {
-  if (!pal.paldeck) return 'Extra'
+  if (!pal.paldeck) return i18n.global.t('paldeck.extra')
   const suffix = pal.paldeck.suffix ?? ''
   return `#${String(pal.paldeck.number).padStart(3, '0')}${suffix}`
+}
+
+export function elementLabel(element: string | undefined): string {
+  if (!element || !ELEMENT_STYLES[element]) return element ?? ''
+  return i18n.global.t(`elements.${element}`)
 }
 
 export function elementStyle(element: string | undefined): ElementStyle {

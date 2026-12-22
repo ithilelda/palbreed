@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { palName, primaryElementStyle } from '@/lib/pal-display'
 import type { Pal } from '@/lib/types'
+
+const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{
@@ -32,7 +35,7 @@ const tone = computed(() => primaryElementStyle(props.pal))
 <template>
   <span
     aria-hidden="true"
-    :title="`${palName(pal)} icon placeholder`"
+    :title="t('pathway.iconPlaceholder', { name: palName(pal) })"
     :class="[
       'relative inline-flex shrink-0 items-center justify-center bg-gradient-to-br font-extrabold tracking-tight shadow-inner select-none',
       sizeClass,

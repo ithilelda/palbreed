@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import {
   ArrowRight,
   Check,
@@ -17,6 +18,7 @@ import PalPicker from '@/components/PalPicker.vue'
 import PathwayCard from '@/components/PathwayCard.vue'
 import RegionPicker from '@/components/RegionPicker.vue'
 import { Button } from '@/components/ui/button'
+import { regionDisplayName } from '@/i18n'
 import {
   findPathways,
   mergePathwayResults,
@@ -25,8 +27,10 @@ import {
   type PathwaySort,
 } from '@/lib/pathways'
 import { pals, palsById, regions } from '@/lib/data'
-import { elementStyle, palName, paldeckLabel, selectablePals } from '@/lib/pal-display'
+import { elementLabel, elementStyle, palName, paldeckLabel, selectablePals } from '@/lib/pal-display'
 import type { Pal, PalId, Region } from '@/lib/types'
+
+const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{
@@ -84,48 +88,59 @@ const canSearch = computed(() => {
 })
 const wildSummary = computed(() => {
   const selected = selectedRegionObjs.value
-  if (selected.length === 0) return 'No regions picked, so no wild catches will be used.'
+  if (selected.length === 0) return t('planner.wildSummaryNone')
 
   const reachable = reachableRegions.value.length
   const unreachable = unreachableRegions.value.length
   const parts: string[] = []
   if (reachable > 0) {
-    parts.push(
-      `Wild catches are available in ${reachable} ${reachable === 1 ? 'region' : 'regions'} at Lv ${levelCap.value} or lower.`,
-    )
+    parts.push(t('planner.wildSummaryReachable', { count: reachable, cap: levelCap.value }, reachable))
   } else {
-    parts.push(
-      `Every picked region starts above Lv ${levelCap.value}, so no wild catches are available yet.`,
-    )
+    parts.push(t('planner.wildSummaryAllUnreachable', { cap: levelCap.value }))
   }
   if (unreachable > 0 && reachable > 0) {
-    parts.push(
-      `${unreachable} ${unreachable === 1 ? 'region starts' : 'regions start'} above Lv ${levelCap.value} and ${unreachable === 1 ? 'is' : 'are'} skipped.`,
-    )
+    parts.push(t('planner.wildSummarySkipped', { count: unreachable, cap: levelCap.value }, unreachable))
   }
   const ceiling = maxSelectedRegionLevel.value
   if (reachable > 0 && ceiling < levelCap.value) {
-    parts.push(
-      `Your picked regions top out at Lv ${ceiling}, so the region ceiling is the stricter cap.`,
-    )
+    parts.push(t('planner.wildSummaryCeiling', { ceiling }))
   }
   return parts.join(' ')
 })
 const buttonHint = computed(() => {
-  if (!isWild.value) return 'Uses only the Pals above — no wild catches or other Pals.'
+  if (!isWild.value) return t('planner.hintOwned')
   if (selectedRegionObjs.value.length === 0) {
-    return 'No regions picked — this will use only the Pals above.'
+    return t('planner.wildHintNone')
   }
   if (reachableRegions.value.length === 0) {
-    return `No picked region starts at or below Lv ${levelCap.value} — add a Pal you own or raise the cap to search.`
+    return t('planner.wildHintNoReachable', { cap: levelCap.value })
   }
   const reachable = reachableRegions.value.length
-  const scope =
-    reachable === selectedRegionObjs.value.length
-      ? 'in the ticked regions'
-      : `in ${reachable} reachable ${reachable === 1 ? 'region' : 'regions'}`
-  return `Uses your Pals plus wild catches up to Lv ${levelCap.value} ${scope}.`
+  if (reachable === selectedRegionObjs.value.length) {
+    return t('planner.wildHintAll', { cap: levelCap.value })
+  }
+  return t('planner.wildHintSome', { cap: levelCap.value, count: reachable }, reachable)
 })
+const exampleWildLabel = computed(() =>
+  t('planner.exampleWild', {
+    pal: palName(palById('WindChimes')),
+    region: regionDisplayName('grasslands'),
+    level: 20,
+  }),
+)
+const exampleOwnedLabel = computed(() =>
+  t('planner.exampleOwned', {
+    a: palName(palById('SheepBall')),
+    b: palName(palById('PinkCat')),
+    c: palName(palById('Anubis')),
+  }),
+)
+const exampleWildNote = computed(() =>
+  t('planner.exampleWildNote', {
+    a: palName(palById('SheepBall')),
+    b: palName(palById('PinkCat')),
+  }),
+)
 
 const resultTarget = computed(() =>
   result.value ? (palsById.get(result.value.target) ?? null) : null,
@@ -224,7 +239,7 @@ async function handleFind(): Promise<void> {
   } catch (caught) {
     if (currentRun !== runId) return
     error.value =
-      caught instanceof Error ? caught.message : 'Something went wrong while searching.'
+      caught instanceof Error ? caught.message : t('planner.errorFallback')
   } finally {
     if (currentRun === runId) searching.value = false
   }
@@ -258,42 +273,62 @@ async function runExample(): Promise<void> {
           class="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/8 px-3 py-1 text-[11px] font-bold tracking-[0.16em] text-primary uppercase"
         >
           <span class="size-1.5 rounded-full bg-primary"></span>
-          Breeding planner · {{ isWild ? 'Q2' : 'Q1' }}
+          {{ t('planner.badge', { mode: isWild ? 'Q2' : 'Q1' }) }}
         </div>
         <h1
           class="mt-4 text-3xl leading-[1.04] font-black tracking-[-0.03em] text-foreground sm:text-5xl lg:text-6xl"
         >
-          <template v-if="isWild">Find your</template>
-          <template v-else>Hatch your next</template>{{ ' ' }}
-          <span class="relative inline-block text-primary">
-            {{ isWild ? 'missing Pals' : 'favorite Pal' }}.
-            <svg
-              class="absolute -bottom-1 left-0 h-2.5 w-full text-accent-foreground/25 sm:-bottom-1.5"
-              viewBox="0 0 240 12"
-              fill="none"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M3 8.5C52 2.5 150 2.5 237 7.5"
-                stroke="currentColor"
-                stroke-width="5"
-                stroke-linecap="round"
-              />
-            </svg>
-          </span>
+          <i18n-t v-if="isWild" keypath="planner.wildTitle">
+            <template #accent>
+              <span class="relative inline-block text-primary">
+                {{ t('planner.wildAccent') }}
+                <svg
+                  class="absolute -bottom-1 left-0 h-2.5 w-full text-accent-foreground/25 sm:-bottom-1.5"
+                  viewBox="0 0 240 12"
+                  fill="none"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3 8.5C52 2.5 150 2.5 237 7.5"
+                    stroke="currentColor"
+                    stroke-width="5"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
+            </template>
+          </i18n-t>
+          <i18n-t v-else keypath="planner.ownedTitle">
+            <template #accent>
+              <span class="relative inline-block text-primary">
+                {{ t('planner.ownedAccent') }}
+                <svg
+                  class="absolute -bottom-1 left-0 h-2.5 w-full text-accent-foreground/25 sm:-bottom-1.5"
+                  viewBox="0 0 240 12"
+                  fill="none"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3 8.5C52 2.5 150 2.5 237 7.5"
+                    stroke="currentColor"
+                    stroke-width="5"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
+            </template>
+          </i18n-t>
         </h1>
         <p
           v-if="isWild"
           class="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base"
         >
-          Pick the Pal you want, mark where you can catch wild Pals and your level cap, and add
-          anything you already own. We'll blend wild catches with breeding and rank the earliest
-          routes first.
+          {{ t('planner.wildIntro') }}
         </p>
         <p v-else class="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-          Pick the Pal you want and the Pals you already have. We'll map the owned-only breeding
-          routes and rank them from shortest to longest.
+          {{ t('planner.ownedPageIntro') }}
         </p>
       </section>
 
@@ -307,17 +342,17 @@ async function runExample(): Promise<void> {
           <div class="flex items-start justify-between gap-3">
             <div>
               <p class="text-[11px] font-bold tracking-[0.18em] text-primary/80 uppercase">
-                {{ isWild ? 'Your hunting grounds' : 'Your ingredients' }}
+                {{ isWild ? t('planner.wildEyebrow') : t('planner.ownedEyebrow') }}
               </p>
               <h2 class="mt-1 text-lg font-extrabold tracking-tight text-foreground">
-                Build a breeding plan
+                {{ t('planner.buildPlan') }}
               </h2>
             </div>
             <span
               class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground"
             >
               <component :is="isWild ? MapPin : Check" class="size-3 text-primary" />
-              {{ isWild ? 'Wild catches on' : 'Owned only' }}
+              {{ isWild ? t('planner.wildOn') : t('planner.ownedOnly') }}
             </span>
           </div>
 
@@ -330,7 +365,7 @@ async function runExample(): Promise<void> {
                   >
                     1
                   </span>
-                  Target Pal
+                  {{ t('planner.stepTarget') }}
                 </label>
                 <span v-if="targetPal" class="text-[11px] font-medium text-muted-foreground">
                   {{ paldeckLabel(targetPal) }}
@@ -339,8 +374,8 @@ async function runExample(): Promise<void> {
               <PalPicker
                 v-model="targetId"
                 :pals="pickerPals"
-                placeholder="Pick the Pal you want"
-                search-placeholder="Search target Pals..."
+                :placeholder="t('planner.targetPlaceholder')"
+                :search-placeholder="t('planner.searchTarget')"
               />
             </div>
 
@@ -352,7 +387,7 @@ async function runExample(): Promise<void> {
                   >
                     2
                   </span>
-                  Wild access
+                  {{ t('planner.stepWild') }}
                   <span
                     v-if="selectedRegions.length > 0"
                     class="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-extrabold text-primary"
@@ -366,12 +401,11 @@ async function runExample(): Promise<void> {
                   class="text-[11px] font-semibold text-muted-foreground transition-colors hover:text-destructive"
                   @click="clearRegions"
                 >
-                  Clear all
+                  {{ t('common.clearAll') }}
                 </button>
               </div>
               <p class="mb-2.5 text-xs leading-relaxed text-muted-foreground">
-                Pick the regions you can reach and the level you're willing to catch up to. When
-                the two disagree, the stricter limit wins.
+                {{ t('planner.wildIntroPanel') }}
               </p>
 
               <RegionPicker
@@ -383,12 +417,12 @@ async function runExample(): Promise<void> {
               <div class="mt-3 rounded-2xl border border-border/70 bg-muted/30 p-3">
                 <div class="flex items-center justify-between gap-2">
                   <label for="level-cap" class="text-xs font-bold text-foreground">
-                    Level cap
+                    {{ t('planner.levelCap') }}
                   </label>
                   <span
                     class="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-extrabold text-primary"
                   >
-                    Lv {{ levelCap }}
+                    {{ t('common.level', { level: levelCap }) }}
                   </span>
                 </div>
                 <input
@@ -404,12 +438,11 @@ async function runExample(): Promise<void> {
                   }"
                 />
                 <div class="mt-1 flex justify-between text-[10px] font-medium text-muted-foreground">
-                  <span>Lv 1</span>
-                  <span>Lv {{ maxLevelCap }}</span>
+                  <span>{{ t('common.level', { level: 1 }) }}</span>
+                  <span>{{ t('common.level', { level: maxLevelCap }) }}</span>
                 </div>
                 <p class="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-                  Only wild Pals at this level or lower can be caught. Each region keeps its own
-                  ceiling too, so we always use whichever cap is smaller.
+                  {{ t('planner.levelHint') }}
                 </p>
               </div>
 
@@ -418,7 +451,7 @@ async function runExample(): Promise<void> {
               >
                 <MapPin class="mt-0.5 size-3.5 shrink-0 text-primary/80" />
                 <p>
-                  <span class="font-bold text-foreground">Wild access:</span>
+                  <span class="font-bold text-foreground">{{ t('planner.wildAccessLabel') }}</span>
                   {{ wildSummary }}
                 </p>
               </div>
@@ -432,12 +465,12 @@ async function runExample(): Promise<void> {
                   >
                     {{ isWild ? '3' : '2' }}
                   </span>
-                  Your Pals
+                  {{ t('planner.stepOwned') }}
                   <span
                     v-if="isWild"
                     class="text-[11px] font-medium text-muted-foreground"
                   >
-                    optional
+                    {{ t('planner.optional') }}
                   </span>
                   <span
                     v-if="ownedIds.length > 0"
@@ -452,15 +485,11 @@ async function runExample(): Promise<void> {
                   class="text-[11px] font-semibold text-muted-foreground transition-colors hover:text-destructive"
                   @click="clearOwned"
                 >
-                  Clear all
+                  {{ t('common.clearAll') }}
                 </button>
               </div>
               <p class="mb-2.5 text-xs leading-relaxed text-muted-foreground">
-                {{
-                  isWild
-                    ? "Already have some? Add them — they cost nothing to use, and wild catches will cover the rest."
-                    : 'Add every Pal you already have. They cost nothing to use.'
-                }}
+                {{ isWild ? t('planner.ownedPanelIntroWild') : t('planner.ownedPanelIntro') }}
               </p>
 
               <div v-if="ownedIds.length > 0" class="mb-2.5 flex flex-wrap gap-1.5">
@@ -474,7 +503,7 @@ async function runExample(): Promise<void> {
                   <button
                     type="button"
                     class="flex size-4 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-                    :aria-label="`Remove ${palName(palById(id))}`"
+                    :aria-label="t('planner.removePal', { name: palName(palById(id)) })"
                     @click="removeOwned(id)"
                   >
                     <X class="size-3" />
@@ -486,8 +515,8 @@ async function runExample(): Promise<void> {
                 :model-value="null"
                 :pals="pickerPals"
                 :exclude="ownedIds"
-                placeholder="Add a Pal you own"
-                search-placeholder="Search your Pals..."
+                :placeholder="t('planner.ownedPlaceholder')"
+                :search-placeholder="t('planner.searchOwned')"
                 @update:model-value="addOwned"
               />
             </div>
@@ -499,7 +528,7 @@ async function runExample(): Promise<void> {
               <PalAvatar :pal="targetPal" size="md" />
               <div class="min-w-0 flex-1">
                 <p class="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
-                  Target
+                  {{ t('planner.target') }}
                 </p>
                 <p class="truncate text-sm font-extrabold text-foreground">
                   {{ palName(targetPal) }}
@@ -514,7 +543,7 @@ async function runExample(): Promise<void> {
                     elementStyle(element).badge,
                   ]"
                 >
-                  {{ element }}
+                  {{ elementLabel(element) }}
                 </span>
               </div>
             </div>
@@ -529,10 +558,10 @@ async function runExample(): Promise<void> {
               <Sparkles v-else class="size-4" />
               {{
                 searching
-                  ? 'Mapping routes...'
+                  ? t('planner.buttonLoading')
                   : isWild
-                    ? 'Find routes with wild catches'
-                    : 'Find breeding pathways'
+                    ? t('planner.buttonWild')
+                    : t('planner.buttonOwned')
               }}
               <ArrowRight v-if="!searching" class="ml-auto size-4" />
             </Button>
@@ -556,13 +585,13 @@ async function runExample(): Promise<void> {
               </span>
               <div>
                 <h2 class="text-lg font-extrabold tracking-tight text-foreground">
-                  Mapping your breeding routes
+                  {{ t('planner.loadingTitle') }}
                 </h2>
                 <p class="mt-0.5 text-sm text-muted-foreground">
                   {{
                     isWild
-                      ? `Comparing wild catches up to Lv ${levelCap} with breeding combinations...`
-                      : 'Searching owned-only combinations and ranking the results...'
+                      ? t('planner.loadingWild', { cap: levelCap })
+                      : t('planner.loadingOwned')
                   }}
                 </p>
               </div>
@@ -579,7 +608,7 @@ async function runExample(): Promise<void> {
             class="rounded-3xl border border-destructive/30 bg-destructive/5 p-6 sm:p-8"
           >
             <h2 class="text-lg font-extrabold tracking-tight text-foreground">
-              That search hit a snag
+              {{ t('planner.errorTitle') }}
             </h2>
             <p class="mt-2 text-sm text-muted-foreground">{{ error }}</p>
           </div>
@@ -592,23 +621,27 @@ async function runExample(): Promise<void> {
             <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div>
                 <p class="text-[11px] font-bold tracking-[0.18em] text-primary/80 uppercase">
-                  {{ isWild ? 'Hunt & breed routes' : 'Breeding routes' }}
+                  {{ isWild ? t('planner.resultsEyebrowWild') : t('planner.resultsEyebrowOwned') }}
                 </p>
-                <h2 class="mt-1 text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
-                  Ways to get
-                  <span class="text-primary">{{ palName(resultTarget) }}</span>
-                </h2>
+                <i18n-t
+                  keypath="planner.waysToGet"
+                  tag="h2"
+                  class="mt-1 text-xl font-extrabold tracking-tight text-foreground sm:text-2xl"
+                >
+                  <template #name>
+                    <span class="text-primary">{{ palName(resultTarget) }}</span>
+                  </template>
+                </i18n-t>
               </div>
               <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
                 <span class="rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground">
-                  {{ result.pathways.length }}
-                  {{ result.pathways.length === 1 ? 'route' : 'routes' }} found
+                  {{ t('planner.routesFound', { count: result.pathways.length }, result.pathways.length) }}
                 </span>
                 <div
                   v-if="isWild"
                   class="inline-flex items-center rounded-full border border-border/70 bg-muted/50 p-0.5 text-[11px] font-semibold"
                   role="group"
-                  aria-label="Sort routes"
+                  :aria-label="t('planner.sortAria')"
                 >
                   <button
                     type="button"
@@ -621,7 +654,7 @@ async function runExample(): Promise<void> {
                     :aria-pressed="sortMode === 'earliest'"
                     @click="setSortMode('earliest')"
                   >
-                    Earliest first
+                    {{ t('planner.earliestFirst') }}
                   </button>
                   <button
                     type="button"
@@ -634,11 +667,11 @@ async function runExample(): Promise<void> {
                     :aria-pressed="sortMode === 'shortest'"
                     @click="setSortMode('shortest')"
                   >
-                    Shortest first
+                    {{ t('planner.shortestFirst') }}
                   </button>
                 </div>
                 <span v-else class="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-                  Shortest first
+                  {{ t('planner.shortestOnly') }}
                 </span>
               </div>
             </div>
@@ -653,19 +686,16 @@ async function runExample(): Promise<void> {
                 <Dna class="size-6" />
               </span>
               <h3 class="mt-4 text-lg font-extrabold tracking-tight text-foreground">
-                No route found yet
+                {{ t('planner.noRouteTitle') }}
               </h3>
               <p
                 v-if="isWild"
                 class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground"
               >
-                Even with wild catches up to Lv {{ levelCap }} in your picked regions, we can't
-                reach {{ palName(resultTarget) }}. Try raising the level cap, ticking more regions,
-                adding owned Pals, or picking a closer target.
+                {{ t('planner.noRouteWild', { cap: levelCap, name: palName(resultTarget) }) }}
               </p>
               <p v-else class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-                These Pals can't breed their way to {{ palName(resultTarget) }} on their own. Try
-                adding another Pal you own, or pick a closer target.
+                {{ t('planner.noRouteOwned', { name: palName(resultTarget) }) }}
               </p>
             </div>
 
@@ -676,8 +706,11 @@ async function runExample(): Promise<void> {
               >
                 <Check class="mt-0.5 size-4 shrink-0 text-emerald-600" />
                 <p class="leading-relaxed">
-                  <span class="font-bold">{{ palName(resultTarget) }}</span> is already in your
-                  collection — no breeding required.
+                  <i18n-t keypath="planner.alreadyOwned">
+                    <template #name>
+                      <span class="font-bold">{{ palName(resultTarget) }}</span>
+                    </template>
+                  </i18n-t>
                 </p>
               </div>
 
@@ -688,7 +721,11 @@ async function runExample(): Promise<void> {
                   :pathway="pathway"
                   :mode="mode"
                   :highlight="
-                    isWild ? (sortMode === 'earliest' ? 'Earliest' : 'Shortest') : 'Shortest'
+                    isWild
+                      ? sortMode === 'earliest'
+                        ? t('planner.rankEarliest')
+                        : t('planner.rankShortest')
+                      : t('planner.rankShortest')
                   "
                   :default-open="pathway.rank === 1 && pathway.recipe.length > 0"
                 />
@@ -702,7 +739,11 @@ async function runExample(): Promise<void> {
                   @click="showMore"
                 >
                   <ChevronDown class="size-3.5" />
-                  Show more routes ({{ result.pathways.length - displayedPathways.length }} left)
+                  {{
+                    t('planner.showMore', {
+                      count: result.pathways.length - displayedPathways.length,
+                    })
+                  }}
                 </Button>
                 <p
                   v-if="result.truncated"
@@ -710,8 +751,7 @@ async function runExample(): Promise<void> {
                 >
                   <Info class="mt-0.5 size-3.5 shrink-0" />
                   <span>
-                    Showing the {{ result.pathways.length }} shortest routes found. There may be more
-                    — add or remove Pals to narrow the search.
+                    {{ t('planner.truncated', { count: result.pathways.length }, result.pathways.length) }}
                   </span>
                 </p>
                 <p
@@ -721,14 +761,13 @@ async function runExample(): Promise<void> {
                   {{
                     isWild
                       ? sortMode === 'earliest'
-                        ? 'Ranked by earliest time, then fewest generations.'
-                        : 'Ranked by fewest generations, then earliest time.'
-                      : 'Ranked by generations deep, then total breeds.'
+                        ? t('planner.rankedEarliest')
+                        : t('planner.rankedShortest')
+                      : t('planner.rankedOwned')
                   }}
                 </p>
                 <p v-if="isWild" class="max-w-md text-xs leading-relaxed text-muted-foreground">
-                  Wild catches cost their spawn level and each breed adds 1; routes assume you can
-                  hunt and breed in parallel. Ticked regions open shorter routes to rarer Pals.
+                  {{ t('planner.wildFootnote') }}
                 </p>
               </div>
             </template>
@@ -748,14 +787,10 @@ async function runExample(): Promise<void> {
                 <component :is="isWild ? MapPin : Dna" class="size-6" />
               </span>
               <h2 class="mt-4 text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
-                {{ isWild ? 'Your hunting map starts here' : 'Your breeding map starts here' }}
+                {{ isWild ? t('planner.emptyWildTitle') : t('planner.emptyOwnedTitle') }}
               </h2>
               <p class="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                {{
-                  isWild
-                    ? "Pick a target, mark where you can catch Pals and your level cap, and add anything you already own. We'll blend wild catches with breeding and show the earliest routes first."
-                    : "Pick a target Pal and add the Pals you already own. We'll show every route we can find, shortest first, with a step-by-step recipe to follow."
-                }}
+                {{ isWild ? t('planner.emptyWildBody') : t('planner.emptyOwnedBody') }}
               </p>
 
               <div v-if="isWild" class="mt-6 grid gap-2 sm:grid-cols-3">
@@ -765,9 +800,11 @@ async function runExample(): Promise<void> {
                   >
                     <PawPrint class="size-3.5" />
                   </span>
-                  <p class="mt-2 text-xs font-bold text-foreground">1. Pick your target</p>
+                  <p class="mt-2 text-xs font-bold text-foreground">
+                    {{ t('planner.emptyStepTargetTitle') }}
+                  </p>
                   <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                    Choose the Pal you want to add to your collection.
+                    {{ t('planner.emptyStepTargetWildBody') }}
                   </p>
                 </div>
                 <div class="rounded-2xl border border-border/70 bg-background/70 p-3">
@@ -776,9 +813,11 @@ async function runExample(): Promise<void> {
                   >
                     <MapPin class="size-3.5" />
                   </span>
-                  <p class="mt-2 text-xs font-bold text-foreground">2. Mark wild access</p>
+                  <p class="mt-2 text-xs font-bold text-foreground">
+                    {{ t('planner.emptyStepWildTitle') }}
+                  </p>
                   <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                    Tick reachable regions and set your level cap.
+                    {{ t('planner.emptyStepWildBody') }}
                   </p>
                 </div>
                 <div class="rounded-2xl border border-border/70 bg-background/70 p-3">
@@ -787,9 +826,11 @@ async function runExample(): Promise<void> {
                   >
                     <Check class="size-3.5" />
                   </span>
-                  <p class="mt-2 text-xs font-bold text-foreground">3. Add your Pals</p>
+                  <p class="mt-2 text-xs font-bold text-foreground">
+                    {{ t('planner.emptyStepOwnedWildTitle') }}
+                  </p>
                   <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                    Optional — anything you already own starts free.
+                    {{ t('planner.emptyStepOwnedWildBody') }}
                   </p>
                 </div>
               </div>
@@ -801,9 +842,11 @@ async function runExample(): Promise<void> {
                   >
                     <PawPrint class="size-3.5" />
                   </span>
-                  <p class="mt-2 text-xs font-bold text-foreground">1. Pick your target</p>
+                  <p class="mt-2 text-xs font-bold text-foreground">
+                    {{ t('planner.emptyStepTargetTitle') }}
+                  </p>
                   <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                    Choose the Pal you want to hatch.
+                    {{ t('planner.emptyStepTargetOwnedBody') }}
                   </p>
                 </div>
                 <div class="rounded-2xl border border-border/70 bg-background/70 p-3">
@@ -812,9 +855,11 @@ async function runExample(): Promise<void> {
                   >
                     <Check class="size-3.5" />
                   </span>
-                  <p class="mt-2 text-xs font-bold text-foreground">2. Add your Pals</p>
+                  <p class="mt-2 text-xs font-bold text-foreground">
+                    {{ t('planner.emptyStepOwnedTitle') }}
+                  </p>
                   <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                    List what's already in your Palbox.
+                    {{ t('planner.emptyStepOwnedBody') }}
                   </p>
                 </div>
                 <div class="rounded-2xl border border-border/70 bg-background/70 p-3">
@@ -823,9 +868,11 @@ async function runExample(): Promise<void> {
                   >
                     <Sparkles class="size-3.5" />
                   </span>
-                  <p class="mt-2 text-xs font-bold text-foreground">3. Follow the route</p>
+                  <p class="mt-2 text-xs font-bold text-foreground">
+                    {{ t('planner.emptyStepRouteTitle') }}
+                  </p>
                   <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                    Compare ranked plans and breed step by step.
+                    {{ t('planner.emptyStepRouteBody') }}
                   </p>
                 </div>
               </div>
@@ -835,15 +882,15 @@ async function runExample(): Promise<void> {
                   <Sparkles class="size-3.5" />
                   {{
                     isWild
-                      ? 'Try Hangyu · Grasslands · Lv 20'
-                      : 'Try Lamball + Cattiva → Anubis'
+                      ? exampleWildLabel
+                      : exampleOwnedLabel
                   }}
                 </Button>
                 <span class="text-xs text-muted-foreground">
                   {{
                     isWild
-                      ? 'with Lamball + Cattiva owned in the example'
-                      : 'or choose your own Pals in the planner'
+                      ? exampleWildNote
+                      : t('planner.exampleOwnedNote')
                   }}
                 </span>
               </div>
