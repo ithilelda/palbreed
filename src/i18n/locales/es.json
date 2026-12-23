@@ -9,7 +9,7 @@
     "navQ3": "Q3 · Habilidades",
     "comingLater": "Próximamente",
     "footer": "PalBreed · vista previa del planificador de cría",
-    "footerNote": "Los iconos de los Pals son marcadores · Datos extraídos de Palworld 1.0",
+    "footerNote": "Iconos de los Pals del juego · Datos extraídos de Palworld 1.0",
     "language": "Idioma",
     "navQ3Label": "· Habilidades"
   },
@@ -152,7 +152,6 @@
     "specialRecipe": "Receta especial",
     "genderOnly": "Solo ♂ + ♀",
     "genderTitle": "Solo funciona si el primer progenitor es {first} y el segundo es {second}",
-    "iconPlaceholder": "Icono provisional de {name}",
     "goalPassive": "Objetivo pasivo: {name}",
     "goalActive": "Objetivo de ataque: {name}",
     "sourceLearnsetLevel": "Se aprende al Nv. {level}",

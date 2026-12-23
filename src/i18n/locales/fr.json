@@ -9,7 +9,7 @@
     "navQ3": "Q3 · Compétences",
     "comingLater": "Bientôt disponible",
     "footer": "PalBreed · aperçu du planificateur d'élevage",
-    "footerNote": "Les icônes des Pals sont des espaces réservés · Données extraites de Palworld 1.0",
+    "footerNote": "Icônes des Pals issues du jeu · Données extraites de Palworld 1.0",
     "language": "Langue",
     "navQ3Label": "· Compétences"
   },
@@ -152,7 +152,6 @@
     "specialRecipe": "Recette spéciale",
     "genderOnly": "♂ + ♀ uniquement",
     "genderTitle": "Fonctionne uniquement si le premier parent est {first} et le second {second}",
-    "iconPlaceholder": "Icône factice de {name}",
     "goalPassive": "Objectif passif : {name}",
     "goalActive": "Objectif attaque : {name}",
     "sourceLearnsetLevel": "Apprise au Nv {level}",

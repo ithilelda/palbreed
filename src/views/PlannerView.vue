@@ -280,10 +280,10 @@ async function runExample(): Promise<void> {
       class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[32rem] bg-[radial-gradient(60%_80%_at_70%_0%,oklch(0.86_0.08_155/0.38),transparent_65%),radial-gradient(45%_65%_at_10%_10%,oklch(0.9_0.09_80/0.45),transparent_70%)]"
     ></div>
 
-    <div class="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
+    <div class="mx-auto max-w-7xl px-4 pt-8 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
       <section class="mb-8 max-w-3xl sm:mb-10">
         <div
-          class="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/8 px-3 py-1 text-[11px] font-bold tracking-[0.16em] text-primary uppercase"
+          class="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/8 px-3 py-1 text-xs font-bold tracking-[0.16em] text-primary uppercase"
         >
           <span class="size-1.5 rounded-full bg-primary"></span>
           {{ t('planner.badge', { mode: isWild ? 'Q2' : 'Q1' }) }}
@@ -345,7 +345,7 @@ async function runExample(): Promise<void> {
         </p>
       </section>
 
-      <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-7">
+      <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-7">
         <section
           :class="[
             'min-w-0 rounded-3xl border border-border/80 bg-card/90 p-4 shadow-sm backdrop-blur-sm sm:p-5',
@@ -354,7 +354,7 @@ async function runExample(): Promise<void> {
         >
           <div class="flex items-start justify-between gap-3">
             <div>
-              <p class="text-[11px] font-bold tracking-[0.18em] text-primary/80 uppercase">
+              <p class="text-xs font-bold tracking-[0.18em] text-primary/80 uppercase">
                 {{ isWild ? t('planner.wildEyebrow') : t('planner.ownedEyebrow') }}
               </p>
               <h2 class="mt-1 text-lg font-extrabold tracking-tight text-foreground">
@@ -362,7 +362,7 @@ async function runExample(): Promise<void> {
               </h2>
             </div>
             <span
-              class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground"
+              class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground"
             >
               <component :is="isWild ? MapPin : Check" class="size-3 text-primary" />
               {{ isWild ? t('planner.wildOn') : t('planner.ownedOnly') }}
@@ -374,13 +374,13 @@ async function runExample(): Promise<void> {
               <div class="mb-2 flex items-center justify-between gap-2">
                 <label class="flex items-center gap-2 text-sm font-bold text-foreground">
                   <span
-                    class="flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-extrabold text-primary-foreground"
+                    class="flex size-6 items-center justify-center rounded-full bg-primary text-xs font-extrabold text-primary-foreground"
                   >
                     1
                   </span>
                   {{ t('planner.stepTarget') }}
                 </label>
-                <span v-if="targetPal" class="text-[11px] font-medium text-muted-foreground">
+                <span v-if="targetPal" class="text-sm font-medium text-muted-foreground">
                   {{ paldeckLabel(targetPal) }}
                 </span>
               </div>
@@ -396,14 +396,14 @@ async function runExample(): Promise<void> {
               <div class="mb-1.5 flex items-center justify-between gap-2">
                 <label class="flex items-center gap-2 text-sm font-bold text-foreground">
                   <span
-                    class="flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-extrabold text-primary-foreground"
+                    class="flex size-6 items-center justify-center rounded-full bg-primary text-xs font-extrabold text-primary-foreground"
                   >
                     2
                   </span>
                   {{ t('planner.stepWild') }}
                   <span
                     v-if="selectedRegions.length > 0"
-                    class="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-extrabold text-primary"
+                    class="rounded-full bg-primary/10 px-1.5 py-0.5 text-xs font-extrabold text-primary"
                   >
                     {{ selectedRegions.length }}
                   </span>
@@ -411,13 +411,13 @@ async function runExample(): Promise<void> {
                 <button
                   v-if="selectedRegions.length > 0"
                   type="button"
-                  class="text-[11px] font-semibold text-muted-foreground transition-colors hover:text-destructive"
+                  class="text-sm font-semibold text-muted-foreground transition-colors hover:text-destructive"
                   @click="clearRegions"
                 >
                   {{ t('common.clearAll') }}
                 </button>
               </div>
-              <p class="mb-2.5 text-xs leading-relaxed text-muted-foreground">
+              <p class="mb-2.5 text-sm leading-relaxed text-muted-foreground">
                 {{ t('planner.wildIntroPanel') }}
               </p>
 
@@ -450,17 +450,17 @@ async function runExample(): Promise<void> {
                     '--fill': `${((levelCap - 1) / Math.max(1, maxLevelCap - 1)) * 100}%`,
                   }"
                 />
-                <div class="mt-1 flex justify-between text-[10px] font-medium text-muted-foreground">
+                <div class="mt-1 flex justify-between text-xs font-medium text-muted-foreground">
                   <span>{{ t('common.level', { level: 1 }) }}</span>
                   <span>{{ t('common.level', { level: maxLevelCap }) }}</span>
                 </div>
-                <p class="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
                   {{ t('planner.levelHint') }}
                 </p>
               </div>
 
               <div
-                class="mt-2.5 flex items-start gap-2 rounded-2xl border border-primary/15 bg-primary/6 px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground"
+                class="mt-2.5 flex items-start gap-2 rounded-2xl border border-primary/15 bg-primary/6 px-3 py-2.5 text-sm leading-relaxed text-muted-foreground"
               >
                 <MapPin class="mt-0.5 size-3.5 shrink-0 text-primary/80" />
                 <p>
@@ -474,20 +474,20 @@ async function runExample(): Promise<void> {
               <div class="mb-1.5 flex items-center justify-between gap-2">
                 <label class="flex items-center gap-2 text-sm font-bold text-foreground">
                   <span
-                    class="flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-extrabold text-primary-foreground"
+                    class="flex size-6 items-center justify-center rounded-full bg-primary text-xs font-extrabold text-primary-foreground"
                   >
                     {{ isWild ? '3' : '2' }}
                   </span>
                   {{ t('planner.stepOwned') }}
                   <span
                     v-if="isWild"
-                    class="text-[11px] font-medium text-muted-foreground"
+                    class="text-xs font-medium text-muted-foreground"
                   >
                     {{ t('planner.optional') }}
                   </span>
                   <span
                     v-if="ownedIds.length > 0"
-                    class="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-extrabold text-primary"
+                    class="rounded-full bg-primary/10 px-1.5 py-0.5 text-xs font-extrabold text-primary"
                   >
                     {{ ownedIds.length }}
                   </span>
@@ -495,13 +495,13 @@ async function runExample(): Promise<void> {
                 <button
                   v-if="ownedIds.length > 0"
                   type="button"
-                  class="text-[11px] font-semibold text-muted-foreground transition-colors hover:text-destructive"
+                  class="text-sm font-semibold text-muted-foreground transition-colors hover:text-destructive"
                   @click="clearOwned"
                 >
                   {{ t('common.clearAll') }}
                 </button>
               </div>
-              <p class="mb-2.5 text-xs leading-relaxed text-muted-foreground">
+              <p class="mb-2.5 text-sm leading-relaxed text-muted-foreground">
                 {{ isWild ? t('planner.ownedPanelIntroWild') : t('planner.ownedPanelIntro') }}
               </p>
 
@@ -509,17 +509,17 @@ async function runExample(): Promise<void> {
                 <span
                   v-for="id in ownedIds"
                   :key="id"
-                  class="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background py-1 pr-1 pl-1.5 text-xs font-semibold text-foreground shadow-xs"
+                  class="inline-flex items-center gap-2 rounded-full border border-border/80 bg-background py-1 pr-1.5 pl-1.5 text-sm font-semibold text-foreground shadow-xs"
                 >
                   <PalAvatar :pal="palById(id)" size="xs" />
                   {{ palName(palById(id)) }}
                   <button
                     type="button"
-                    class="flex size-4 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                    class="flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                     :aria-label="t('planner.removePal', { name: palName(palById(id)) })"
                     @click="removeOwned(id)"
                   >
-                    <X class="size-3" />
+                    <X class="size-3.5" />
                   </button>
                 </span>
               </div>
@@ -550,10 +550,10 @@ async function runExample(): Promise<void> {
                   class="mt-0.5 size-4 shrink-0 accent-[var(--primary)]"
                 />
                 <span class="min-w-0">
-                  <span class="block text-xs font-bold text-foreground">
+                  <span class="block text-sm font-bold text-foreground">
                     {{ t('planner.requireAll') }}
                   </span>
-                  <span class="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">
+                  <span class="mt-0.5 block text-sm leading-relaxed text-muted-foreground">
                     {{ canRequireAll ? t('planner.requireAllHint') : t('planner.requireAllMax', { max: maxRequiredOwned }) }}
                   </span>
                 </span>
@@ -562,14 +562,14 @@ async function runExample(): Promise<void> {
 
             <div
               v-if="targetPal"
-              class="flex items-center gap-3 rounded-2xl border border-border/70 bg-muted/30 p-3"
+              class="flex items-center gap-3.5 rounded-2xl border border-border/70 bg-muted/30 p-3.5"
             >
               <PalAvatar :pal="targetPal" size="md" />
               <div class="min-w-0 flex-1">
-                <p class="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                <p class="text-xs font-bold tracking-wider text-muted-foreground uppercase">
                   {{ t('planner.target') }}
                 </p>
-                <p class="truncate text-sm font-extrabold text-foreground">
+                <p class="truncate text-base font-extrabold text-foreground">
                   {{ palName(targetPal) }}
                 </p>
               </div>
@@ -578,7 +578,7 @@ async function runExample(): Promise<void> {
                   v-for="element in targetPal.elements"
                   :key="element"
                   :class="[
-                    'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold',
+                    'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold',
                     elementStyle(element).badge,
                   ]"
                 >
@@ -605,7 +605,7 @@ async function runExample(): Promise<void> {
               <ArrowRight v-if="!searching" class="ml-auto size-4" />
             </Button>
 
-            <p class="text-center text-[11px] leading-relaxed text-muted-foreground">
+            <p class="text-center text-sm leading-relaxed text-muted-foreground">
               {{ buttonHint }}
             </p>
           </div>
@@ -659,7 +659,7 @@ async function runExample(): Promise<void> {
           >
             <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p class="text-[11px] font-bold tracking-[0.18em] text-primary/80 uppercase">
+                <p class="text-xs font-bold tracking-[0.18em] text-primary/80 uppercase">
                   {{ isWild ? t('planner.resultsEyebrowWild') : t('planner.resultsEyebrowOwned') }}
                 </p>
                 <i18n-t
@@ -672,19 +672,19 @@ async function runExample(): Promise<void> {
                   </template>
                 </i18n-t>
               </div>
-              <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+              <div class="flex flex-wrap items-center gap-2 text-sm font-semibold">
                 <span class="rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground">
                   {{ t('planner.routesFound', { count: result.pathways.length }, result.pathways.length) }}
                 </span>
                 <div
                   v-if="isWild"
-                  class="inline-flex items-center rounded-full border border-border/70 bg-muted/50 p-0.5 text-[11px] font-semibold"
+                  class="inline-flex items-center rounded-full border border-border/70 bg-muted/50 p-0.5 text-sm font-semibold"
                   role="group"
                   :aria-label="t('planner.sortAria')"
                 >
                   <button
                     type="button"
-                    class="rounded-full px-2.5 py-1 transition-colors"
+                    class="rounded-full px-3 py-1.5 transition-colors"
                     :class="
                       sortMode === 'earliest'
                         ? 'bg-primary text-primary-foreground shadow-xs'
@@ -697,7 +697,7 @@ async function runExample(): Promise<void> {
                   </button>
                   <button
                     type="button"
-                    class="rounded-full px-2.5 py-1 transition-colors"
+                    class="rounded-full px-3 py-1.5 transition-colors"
                     :class="
                       sortMode === 'shortest'
                         ? 'bg-primary text-primary-foreground shadow-xs'
@@ -786,7 +786,7 @@ async function runExample(): Promise<void> {
                 </Button>
                 <p
                   v-if="result.truncated"
-                  class="flex max-w-md items-start justify-center gap-1.5 text-xs leading-relaxed text-muted-foreground"
+                  class="flex max-w-md items-start justify-center gap-1.5 text-sm leading-relaxed text-muted-foreground"
                 >
                   <Info class="mt-0.5 size-3.5 shrink-0" />
                   <span>
@@ -805,7 +805,7 @@ async function runExample(): Promise<void> {
                       : t('planner.rankedOwned')
                   }}
                 </p>
-                <p v-if="isWild" class="max-w-md text-xs leading-relaxed text-muted-foreground">
+                <p v-if="isWild" class="max-w-md text-sm leading-relaxed text-muted-foreground">
                   {{ t('planner.wildFootnote') }}
                 </p>
               </div>
@@ -842,7 +842,7 @@ async function runExample(): Promise<void> {
                   <p class="mt-2 text-xs font-bold text-foreground">
                     {{ t('planner.emptyStepTargetTitle') }}
                   </p>
-                  <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                  <p class="mt-0.5 text-sm leading-relaxed text-muted-foreground">
                     {{ t('planner.emptyStepTargetWildBody') }}
                   </p>
                 </div>
@@ -855,7 +855,7 @@ async function runExample(): Promise<void> {
                   <p class="mt-2 text-xs font-bold text-foreground">
                     {{ t('planner.emptyStepWildTitle') }}
                   </p>
-                  <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                  <p class="mt-0.5 text-sm leading-relaxed text-muted-foreground">
                     {{ t('planner.emptyStepWildBody') }}
                   </p>
                 </div>
@@ -868,7 +868,7 @@ async function runExample(): Promise<void> {
                   <p class="mt-2 text-xs font-bold text-foreground">
                     {{ t('planner.emptyStepOwnedWildTitle') }}
                   </p>
-                  <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                  <p class="mt-0.5 text-sm leading-relaxed text-muted-foreground">
                     {{ t('planner.emptyStepOwnedWildBody') }}
                   </p>
                 </div>
@@ -884,7 +884,7 @@ async function runExample(): Promise<void> {
                   <p class="mt-2 text-xs font-bold text-foreground">
                     {{ t('planner.emptyStepTargetTitle') }}
                   </p>
-                  <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                  <p class="mt-0.5 text-sm leading-relaxed text-muted-foreground">
                     {{ t('planner.emptyStepTargetOwnedBody') }}
                   </p>
                 </div>
@@ -897,7 +897,7 @@ async function runExample(): Promise<void> {
                   <p class="mt-2 text-xs font-bold text-foreground">
                     {{ t('planner.emptyStepOwnedTitle') }}
                   </p>
-                  <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                  <p class="mt-0.5 text-sm leading-relaxed text-muted-foreground">
                     {{ t('planner.emptyStepOwnedBody') }}
                   </p>
                 </div>
@@ -910,7 +910,7 @@ async function runExample(): Promise<void> {
                   <p class="mt-2 text-xs font-bold text-foreground">
                     {{ t('planner.emptyStepRouteTitle') }}
                   </p>
-                  <p class="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                  <p class="mt-0.5 text-sm leading-relaxed text-muted-foreground">
                     {{ t('planner.emptyStepRouteBody') }}
                   </p>
                 </div>

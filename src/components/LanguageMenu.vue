@@ -30,13 +30,13 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
   <div ref="root" class="relative" @keydown.esc="open = false">
     <button
       type="button"
-      class="inline-flex items-center gap-1 rounded-full border border-border/70 bg-card/70 px-2.5 py-1.5 text-xs font-bold text-muted-foreground shadow-xs transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      class="inline-flex items-center gap-1 rounded-full border border-border/70 bg-card/70 px-1.5 py-1.5 text-xs font-bold whitespace-nowrap text-muted-foreground shadow-xs transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:gap-1.5 sm:px-3 sm:text-sm"
       :aria-label="t('app.language')"
       aria-haspopup="listbox"
       :aria-expanded="open"
       @click="open = !open"
     >
-      <Globe class="size-3.5" />
+      <Globe class="size-3.5 sm:size-4" />
       {{ current?.short }}
       <ChevronDown
         :class="['size-3 transition-transform duration-200', open ? 'rotate-180' : '']"

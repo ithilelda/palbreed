@@ -9,7 +9,7 @@
     "navQ3": "Q3 · Skills",
     "comingLater": "Coming later",
     "footer": "PalBreed · breeding planner preview",
-    "footerNote": "Pal icons are placeholders · Data extracted from Palworld 1.0",
+    "footerNote": "Pal icons from the game · Data extracted from Palworld 1.0",
     "language": "Language",
     "navQ3Label": "· Skills"
   },
@@ -152,7 +152,6 @@
     "specialRecipe": "Special recipe",
     "genderOnly": "♂ + ♀ only",
     "genderTitle": "Only works when the first parent is {first} and the second is {second}",
-    "iconPlaceholder": "{name} icon placeholder",
     "goalPassive": "Passive goal: {name}",
     "goalActive": "Move goal: {name}",
     "sourceLearnsetLevel": "Learns at Lv {level}",

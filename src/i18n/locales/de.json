@@ -9,7 +9,7 @@
     "navQ3": "Q3 · Skills",
     "comingLater": "Demnächst",
     "footer": "PalBreed · Vorschau des Zuchtplaners",
-    "footerNote": "Pal-Symbole sind Platzhalter · Daten aus Palworld 1.0",
+    "footerNote": "Pal-Symbole aus dem Spiel · Daten aus Palworld 1.0",
     "language": "Sprache",
     "navQ3Label": "· Skills"
   },
@@ -152,7 +152,6 @@
     "specialRecipe": "Spezialrezept",
     "genderOnly": "Nur ♂ + ♀",
     "genderTitle": "Funktioniert nur, wenn der erste Elternteil {first} und der zweite {second} ist",
-    "iconPlaceholder": "{name}-Symbolplatzhalter",
     "goalPassive": "Passiv-Ziel: {name}",
     "goalActive": "Attacken-Ziel: {name}",
     "sourceLearnsetLevel": "Lernt auf Lv {level}",

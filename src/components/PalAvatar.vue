@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { computed, ref, watch } from 'vue'
 import { palName, primaryElementStyle } from '@/lib/pal-display'
+import { palIconUrl } from '@/lib/pal-icons'
 import type { Pal } from '@/lib/types'
-
-const { t } = useI18n()
 
 const props = withDefaults(
   defineProps<{
@@ -18,32 +16,49 @@ const props = withDefaults(
 const sizeClass = computed(() => {
   switch (props.size) {
     case 'xs':
-      return 'size-5 rounded-md text-[10px]'
+      return 'size-8 rounded-lg text-xs'
     case 'sm':
-      return 'size-7 rounded-lg text-xs'
+      return 'size-10 rounded-xl text-sm'
     case 'lg':
-      return 'size-14 rounded-2xl text-xl sm:size-16 sm:text-2xl'
+      return 'size-20 rounded-3xl text-3xl sm:size-24 sm:text-4xl'
     default:
-      return 'size-9 rounded-xl text-sm'
+      return 'size-12 rounded-2xl text-lg'
   }
 })
 
 const initial = computed(() => palName(props.pal).trim().charAt(0).toUpperCase() || '?')
 const tone = computed(() => primaryElementStyle(props.pal))
+const iconUrl = computed(() => palIconUrl(props.pal.id))
+const failed = ref(false)
+watch(iconUrl, () => {
+  failed.value = false
+})
 </script>
 
 <template>
   <span
     aria-hidden="true"
-    :title="t('pathway.iconPlaceholder', { name: palName(pal) })"
+    :title="palName(pal)"
     :class="[
-      'relative inline-flex shrink-0 items-center justify-center bg-gradient-to-br font-extrabold tracking-tight shadow-inner select-none',
+      'relative inline-flex shrink-0 items-center justify-center overflow-hidden bg-gradient-to-br font-extrabold tracking-tight shadow-inner select-none',
       sizeClass,
       tone.avatar,
       ring ? 'ring-1 ring-black/5' : '',
     ]"
   >
-    <span class="absolute inset-x-1 top-0.5 h-1/3 rounded-full bg-white/35 blur-[1px]"></span>
-    <span class="relative">{{ initial }}</span>
+    <img
+      v-if="iconUrl && !failed"
+      :src="iconUrl"
+      alt=""
+      draggable="false"
+      loading="lazy"
+      decoding="async"
+      class="relative size-full object-contain"
+      @error="failed = true"
+    />
+    <template v-else>
+      <span class="absolute inset-x-1 top-0.5 h-1/3 rounded-full bg-white/35 blur-[1px]"></span>
+      <span class="relative">{{ initial }}</span>
+    </template>
   </span>
 </template>

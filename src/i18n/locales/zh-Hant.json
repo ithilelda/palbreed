@@ -9,7 +9,7 @@
     "navQ3": "Q3 · 技能",
     "comingLater": "即將推出",
     "footer": "PalBreed · 繁育規劃器預覽",
-    "footerNote": "帕魯圖示為佔位符 · 資料擷取自 Palworld 1.0",
+    "footerNote": "帕魯圖示來自遊戲 · 資料擷取自 Palworld 1.0",
     "language": "語言",
     "navQ3Label": "· 技能"
   },
@@ -152,7 +152,6 @@
     "specialRecipe": "特殊配方",
     "genderOnly": "僅限 ♂ + ♀",
     "genderTitle": "僅當第一位親代為{first}、第二位親代為{second}時可用",
-    "iconPlaceholder": "{name} 圖示佔位符",
     "goalPassive": "被動目標：{name}",
     "goalActive": "技能目標：{name}",
     "sourceLearnsetLevel": "Lv {level} 學會",

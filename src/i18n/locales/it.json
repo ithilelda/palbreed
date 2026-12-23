@@ -9,7 +9,7 @@
     "navQ3": "Q3 · Abilità",
     "comingLater": "Prossimamente",
     "footer": "PalBreed · anteprima del pianificatore di allevamento",
-    "footerNote": "Le icone dei Pal sono segnaposto · Dati estratti da Palworld 1.0",
+    "footerNote": "Icone dei Pal dal gioco · Dati estratti da Palworld 1.0",
     "language": "Lingua",
     "navQ3Label": "· Abilità"
   },
@@ -152,7 +152,6 @@
     "specialRecipe": "Ricetta speciale",
     "genderOnly": "Solo ♂ + ♀",
     "genderTitle": "Funziona solo se il primo genitore è {first} e il secondo è {second}",
-    "iconPlaceholder": "Icona segnaposto di {name}",
     "goalPassive": "Obiettivo passivo: {name}",
     "goalActive": "Obiettivo mossa: {name}",
     "sourceLearnsetLevel": "Si impara al Lv {level}",

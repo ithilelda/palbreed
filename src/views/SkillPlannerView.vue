@@ -239,10 +239,10 @@ const exampleLabel = computed(() =>
       class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[32rem] bg-[radial-gradient(60%_80%_at_70%_0%,oklch(0.86_0.08_155/0.38),transparent_65%),radial-gradient(45%_65%_at_10%_10%,oklch(0.9_0.09_80/0.45),transparent_70%)]"
     ></div>
 
-    <div class="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
+    <div class="mx-auto max-w-7xl px-4 pt-8 pb-16 sm:px-6 sm:pt-10 lg:px-8 lg:pt-14">
       <section class="mb-8 max-w-3xl sm:mb-10">
         <div
-          class="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/8 px-3 py-1 text-[11px] font-bold tracking-[0.16em] text-primary uppercase"
+          class="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/8 px-3 py-1 text-xs font-bold tracking-[0.16em] text-primary uppercase"
         >
           <span class="size-1.5 rounded-full bg-primary"></span>
           {{ t('skills.badge') }}
@@ -257,13 +257,13 @@ const exampleLabel = computed(() =>
         </p>
       </section>
 
-      <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-7">
+      <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-7">
         <section
           class="min-w-0 rounded-3xl border border-border/80 bg-card/90 p-4 shadow-sm backdrop-blur-sm sm:p-5"
         >
           <div class="flex items-start justify-between gap-3">
             <div>
-              <p class="text-[11px] font-bold tracking-[0.18em] text-primary/80 uppercase">
+              <p class="text-xs font-bold tracking-[0.18em] text-primary/80 uppercase">
                 {{ t('skills.findEyebrow') }}
               </p>
               <h2 class="mt-1 text-lg font-extrabold tracking-tight text-foreground">
@@ -271,7 +271,7 @@ const exampleLabel = computed(() =>
               </h2>
             </div>
             <span
-              class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground"
+              class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground"
             >
               <MapPin class="size-3 text-primary" />
               {{ t('skills.findOn') }}
@@ -283,13 +283,13 @@ const exampleLabel = computed(() =>
               <div class="mb-2 flex items-center justify-between gap-2">
                 <label class="flex items-center gap-2 text-sm font-bold text-foreground">
                   <span
-                    class="flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-extrabold text-primary-foreground"
+                    class="flex size-6 items-center justify-center rounded-full bg-primary text-xs font-extrabold text-primary-foreground"
                   >
                     1
                   </span>
                   {{ t('skills.stepTarget') }}
                 </label>
-                <span v-if="targetPal" class="text-[11px] font-medium text-muted-foreground">
+                <span v-if="targetPal" class="text-sm font-medium text-muted-foreground">
                   {{ paldeckLabel(targetPal) }}
                 </span>
               </div>
@@ -304,13 +304,13 @@ const exampleLabel = computed(() =>
             <div>
               <div class="mb-2 flex items-center gap-2 text-sm font-bold text-foreground">
                 <span
-                  class="flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-extrabold text-primary-foreground"
+                  class="flex size-6 items-center justify-center rounded-full bg-primary text-xs font-extrabold text-primary-foreground"
                 >
                   2
                 </span>
                 {{ t('skills.stepGoal') }}
               </div>
-              <div class="grid grid-cols-2 gap-1.5">
+              <div class="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   :aria-pressed="goalKind === 'passive'"
@@ -322,10 +322,10 @@ const exampleLabel = computed(() =>
                   ]"
                   @click="setGoalKind('passive')"
                 >
-                  <span class="block text-xs font-extrabold text-foreground">
+                  <span class="block text-sm font-extrabold text-foreground">
                     {{ t('skills.goalPassive') }}
                   </span>
-                  <span class="mt-0.5 block text-[10px] leading-relaxed text-muted-foreground">
+                  <span class="mt-0.5 block text-sm leading-relaxed text-muted-foreground">
                     {{ t('skills.goalPassiveDesc') }}
                   </span>
                 </button>
@@ -340,10 +340,10 @@ const exampleLabel = computed(() =>
                   ]"
                   @click="setGoalKind('active')"
                 >
-                  <span class="block text-xs font-extrabold text-foreground">
+                  <span class="block text-sm font-extrabold text-foreground">
                     {{ t('skills.goalActive') }}
                   </span>
-                  <span class="mt-0.5 block text-[10px] leading-relaxed text-muted-foreground">
+                  <span class="mt-0.5 block text-sm leading-relaxed text-muted-foreground">
                     {{ t('skills.goalActiveDesc') }}
                   </span>
                 </button>
@@ -376,10 +376,10 @@ const exampleLabel = computed(() =>
                 class="mt-0.5 size-4 shrink-0 accent-primary"
               />
               <span class="min-w-0">
-                <span class="block text-xs font-extrabold text-foreground">
+                <span class="block text-sm font-extrabold text-foreground">
                   {{ t('skills.includeEggMoves') }}
                 </span>
-                <span class="mt-0.5 block text-[11px] leading-relaxed text-muted-foreground">
+                <span class="mt-0.5 block text-sm leading-relaxed text-muted-foreground">
                   {{ t('skills.includeEggMovesHint') }}
                 </span>
               </span>
@@ -389,14 +389,14 @@ const exampleLabel = computed(() =>
               <div class="mb-1.5 flex items-center justify-between gap-2">
                 <label class="flex items-center gap-2 text-sm font-bold text-foreground">
                   <span
-                    class="flex size-5 items-center justify-center rounded-full bg-primary text-[10px] font-extrabold text-primary-foreground"
+                    class="flex size-6 items-center justify-center rounded-full bg-primary text-xs font-extrabold text-primary-foreground"
                   >
                     3
                   </span>
                   {{ t('skills.stepStartFind') }}
                   <span
                     v-if="selectedRegions.length > 0"
-                    class="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-extrabold text-primary"
+                    class="rounded-full bg-primary/10 px-1.5 py-0.5 text-xs font-extrabold text-primary"
                   >
                     {{ selectedRegions.length }}
                   </span>
@@ -404,13 +404,13 @@ const exampleLabel = computed(() =>
                 <button
                   v-if="selectedRegions.length > 0"
                   type="button"
-                  class="text-[11px] font-semibold text-muted-foreground transition-colors hover:text-destructive"
+                  class="text-sm font-semibold text-muted-foreground transition-colors hover:text-destructive"
                   @click="clearRegions"
                 >
                   {{ t('common.clearAll') }}
                 </button>
               </div>
-              <p class="mb-2.5 text-xs leading-relaxed text-muted-foreground">
+              <p class="mb-2.5 text-sm leading-relaxed text-muted-foreground">
                 {{ t('skills.findRegionsIntro') }}
               </p>
 
@@ -443,11 +443,11 @@ const exampleLabel = computed(() =>
                     '--fill': `${((levelCap - 1) / Math.max(1, maxLevelCap - 1)) * 100}%`,
                   }"
                 />
-                <div class="mt-1 flex justify-between text-[10px] font-medium text-muted-foreground">
+                <div class="mt-1 flex justify-between text-xs font-medium text-muted-foreground">
                   <span>{{ t('common.level', { level: 1 }) }}</span>
                   <span>{{ t('common.level', { level: maxLevelCap }) }}</span>
                 </div>
-                <p class="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
                   {{ t('planner.levelHint') }}
                 </p>
               </div>
@@ -455,14 +455,14 @@ const exampleLabel = computed(() =>
 
             <div
               v-if="targetPal"
-              class="flex items-center gap-3 rounded-2xl border border-border/70 bg-muted/30 p-3"
+              class="flex items-center gap-3.5 rounded-2xl border border-border/70 bg-muted/30 p-3.5"
             >
               <PalAvatar :pal="targetPal" size="md" />
               <div class="min-w-0 flex-1">
-                <p class="text-[10px] font-bold tracking-wider text-muted-foreground uppercase">
+                <p class="text-xs font-bold tracking-wider text-muted-foreground uppercase">
                   {{ t('planner.target') }}
                 </p>
-                <p class="truncate text-sm font-extrabold text-foreground">
+                <p class="truncate text-base font-extrabold text-foreground">
                   {{ palName(targetPal) }}
                 </p>
               </div>
@@ -471,7 +471,7 @@ const exampleLabel = computed(() =>
                   v-for="element in targetPal.elements"
                   :key="element"
                   :class="[
-                    'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold',
+                    'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold',
                     elementStyle(element).badge,
                   ]"
                 >
@@ -491,7 +491,7 @@ const exampleLabel = computed(() =>
               {{ searching ? t('planner.buttonLoading') : t('skills.buttonFind') }}
               <ArrowRight v-if="!searching" class="ml-auto size-4" />
             </Button>
-            <p class="text-center text-[11px] leading-relaxed text-muted-foreground">
+            <p class="text-center text-sm leading-relaxed text-muted-foreground">
               {{ buttonHint }}
             </p>
           </div>
@@ -541,7 +541,7 @@ const exampleLabel = computed(() =>
           >
             <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p class="text-[11px] font-bold tracking-[0.18em] text-primary/80 uppercase">
+                <p class="text-xs font-bold tracking-[0.18em] text-primary/80 uppercase">
                   {{ t('skills.resultsWildEyebrow') }}
                 </p>
                 <h2 class="mt-1 text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
@@ -552,18 +552,18 @@ const exampleLabel = computed(() =>
                   </i18n-t>
                 </h2>
               </div>
-              <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+              <div class="flex flex-wrap items-center gap-2 text-sm font-semibold">
                 <span class="rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground">
                   {{ t('planner.routesFound', { count: result.pathways.length }, result.pathways.length) }}
                 </span>
                 <div
-                  class="inline-flex items-center rounded-full border border-border/70 bg-muted/50 p-0.5 text-[11px] font-semibold"
+                  class="inline-flex items-center rounded-full border border-border/70 bg-muted/50 p-0.5 text-sm font-semibold"
                   role="group"
                   :aria-label="t('planner.sortAria')"
                 >
                   <button
                     type="button"
-                    class="rounded-full px-2.5 py-1 transition-colors"
+                    class="rounded-full px-3 py-1.5 transition-colors"
                     :class="
                       sortMode === 'earliest'
                         ? 'bg-primary text-primary-foreground shadow-xs'
@@ -576,7 +576,7 @@ const exampleLabel = computed(() =>
                   </button>
                   <button
                     type="button"
-                    class="rounded-full px-2.5 py-1 transition-colors"
+                    class="rounded-full px-3 py-1.5 transition-colors"
                     :class="
                       sortMode === 'shortest'
                         ? 'bg-primary text-primary-foreground shadow-xs'
@@ -640,7 +640,7 @@ const exampleLabel = computed(() =>
                 </Button>
                 <p
                   v-if="result.truncated"
-                  class="flex max-w-md items-start justify-center gap-1.5 text-xs leading-relaxed text-muted-foreground"
+                  class="flex max-w-md items-start justify-center gap-1.5 text-sm leading-relaxed text-muted-foreground"
                 >
                   <Info class="mt-0.5 size-3.5 shrink-0" />
                   <span>

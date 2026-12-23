@@ -11,20 +11,20 @@ const { t } = useI18n()
 <template>
   <div class="flex min-h-screen flex-col">
     <header class="sticky top-0 z-50 border-b border-border/70 bg-background/80 backdrop-blur-md">
-      <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
+      <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
         <RouterLink
           to="/"
           class="group inline-flex items-center gap-2.5 rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <span
-            class="flex size-9 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm shadow-primary/25 transition-transform duration-200 group-hover:-rotate-6"
+            class="flex size-9 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm shadow-primary/25 transition-transform duration-200 group-hover:-rotate-6 sm:size-10"
           >
-            <Egg class="size-5" />
+            <Egg class="size-5 sm:size-6" />
           </span>
           <span class="hidden leading-none sm:block">
-            <span class="block text-base font-black tracking-tight text-foreground">PalBreed</span>
+            <span class="block text-lg font-black tracking-tight text-foreground">PalBreed</span>
             <span
-              class="mt-0.5 block text-[10px] font-bold tracking-[0.16em] text-muted-foreground uppercase"
+              class="mt-0.5 block text-xs font-bold tracking-[0.16em] text-muted-foreground uppercase"
             >
               {{ t('app.tagline') }}
             </span>
@@ -39,7 +39,7 @@ const { t } = useI18n()
             <RouterLink
               to="/"
               :class="[
-                'inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-bold transition-colors sm:gap-1.5 sm:px-3',
+                'inline-flex items-center gap-1 rounded-full px-1 py-1.5 text-xs font-bold whitespace-nowrap transition-colors sm:gap-1.5 sm:px-3 sm:text-sm',
                 route.name === 'from-owned'
                   ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -52,7 +52,7 @@ const { t } = useI18n()
             <RouterLink
               to="/with-wild"
               :class="[
-                'inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-bold transition-colors sm:gap-1.5 sm:px-3',
+                'inline-flex items-center gap-1 rounded-full px-1 py-1.5 text-xs font-bold whitespace-nowrap transition-colors sm:gap-1.5 sm:px-3 sm:text-sm',
                 route.name === 'with-wild'
                   ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -65,7 +65,7 @@ const { t } = useI18n()
             <RouterLink
               to="/skills"
               :class="[
-                'inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-xs font-bold transition-colors sm:gap-1.5 sm:px-3',
+                'inline-flex items-center gap-1 rounded-full px-1 py-1.5 text-xs font-bold whitespace-nowrap transition-colors sm:gap-1.5 sm:px-3 sm:text-sm',
                 route.name === 'skills'
                   ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -86,7 +86,7 @@ const { t } = useI18n()
 
     <footer class="border-t border-border/60 bg-card/40">
       <div
-        class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:px-6 lg:px-8"
+        class="mx-auto flex max-w-7xl flex-col items-start justify-between gap-2 px-4 py-5 text-sm text-muted-foreground sm:flex-row sm:items-center sm:px-6 lg:px-8"
       >
         <p class="inline-flex items-center gap-1.5">
           <Dna class="size-3.5 text-primary/70" />
